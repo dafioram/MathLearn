@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Practice · Math Practice</title>
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+
+<header class="site-header">
+  <a class="back-link" href="index.html">&larr; All practice &amp; quizzes</a>
+  <h1 id="practice-title">Practice</h1>
+  <p id="practice-desc"></p>
+</header>
+
+<main class="container">
+  <div class="range-controls">
+    <label>From <input type="number" id="range-from"></label>
+    <label>To <input type="number" id="range-to"></label>
+    <button id="rebuild-grid" class="btn">Update grid</button>
+  </div>
+  <div id="practice-root"></div>
+</main>
+
+<script src="js/core/app.js"></script>
+<script src="js/modules/manifest.js"></script>
+<script src="js/core/loader.js"></script>
+<script src="js/core/practice-renderer.js"></script>
+</body>
+</html>

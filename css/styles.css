@@ -1,0 +1,372 @@
+:root {
+  --paper: #f6f7fb;
+  --grid-line: #d7deea;
+  --ink: #1f2937;
+  --ink-soft: #5b6675;
+  --navy: #24417a;
+  --navy-dark: #1a3060;
+  --navy-wash: #eaf0fb;
+  --correct: #2f7d55;
+  --incorrect: #b5541c;
+  --surface: #ffffff;
+  --mono: ui-monospace, "SF Mono", "Cascadia Code", "Roboto Mono", Menlo, Consolas, monospace;
+  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  font-family: var(--sans);
+  color: var(--ink);
+  background-color: var(--paper);
+  background-image:
+    linear-gradient(var(--grid-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+  background-size: 28px 28px;
+  background-attachment: fixed;
+}
+
+a {
+  color: inherit;
+}
+
+.hidden {
+  display: none !important;
+}
+
+.site-header {
+  background: rgba(246, 247, 251, 0.9);
+  border-bottom: 1px solid var(--grid-line);
+  padding: 1.75rem 1.25rem 1.5rem;
+}
+
+.site-header h1 {
+  margin: 0.2rem 0 0.3rem;
+  font-size: 1.65rem;
+  letter-spacing: -0.01em;
+  color: var(--navy-dark);
+}
+
+.site-header p {
+  margin: 0;
+  color: var(--ink-soft);
+  max-width: 34em;
+}
+
+.back-link {
+  display: inline-block;
+  font-size: 0.9rem;
+  color: var(--navy);
+  text-decoration: none;
+  margin-bottom: 0.5rem;
+}
+
+.back-link:hover {
+  text-decoration: underline;
+}
+
+.container {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 1.5rem 1.25rem 4rem;
+}
+
+section + section {
+  margin-top: 2.25rem;
+}
+
+h2 {
+  font-size: 1.05rem;
+  color: var(--navy-dark);
+  margin: 0 0 0.6rem;
+}
+
+/* ---- Home page module list ---- */
+
+.mod-list {
+  border-top: 1px solid var(--grid-line);
+}
+
+.mod-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.9rem 0.1rem;
+  border-bottom: 1px solid var(--grid-line);
+  text-decoration: none;
+  color: var(--ink);
+}
+
+.mod-row:hover .mod-row-text h3 {
+  color: var(--navy);
+}
+
+.mod-row-text h3 {
+  margin: 0 0 0.15rem;
+  font-size: 1.05rem;
+  color: var(--ink);
+}
+
+.mod-row-text p {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--ink-soft);
+}
+
+.mod-tag {
+  flex-shrink: 0;
+  font-size: 0.78rem;
+  color: var(--navy);
+  background: var(--navy-wash);
+  border: 1px solid var(--grid-line);
+  padding: 0.2rem 0.55rem;
+  border-radius: 4px;
+}
+
+.empty {
+  color: var(--ink-soft);
+  font-size: 0.9rem;
+}
+
+/* ---- Shared panels / buttons ---- */
+
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--grid-line);
+  border-radius: 6px;
+  padding: 1.25rem;
+}
+
+.btn {
+  font-family: var(--sans);
+  font-size: 0.95rem;
+  padding: 0.55rem 1.1rem;
+  border: 1px solid var(--navy);
+  background: var(--surface);
+  color: var(--navy);
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.btn:hover {
+  background: var(--navy-wash);
+}
+
+.btn:active {
+  transform: translateY(1px);
+}
+
+.btn-primary {
+  background: var(--navy);
+  color: white;
+}
+
+.btn-primary:hover {
+  background: var(--navy-dark);
+}
+
+/* ---- Practice grid page ---- */
+
+.range-controls {
+  display: flex;
+  align-items: flex-end;
+  gap: 1.25rem;
+  margin-bottom: 1.25rem;
+  flex-wrap: wrap;
+}
+
+.range-controls label {
+  display: flex;
+  flex-direction: column;
+  font-size: 0.85rem;
+  color: var(--ink-soft);
+  gap: 0.3rem;
+}
+
+.range-controls input {
+  font-family: var(--mono);
+  font-size: 1rem;
+  border: none;
+  border-bottom: 2px solid var(--navy);
+  background: transparent;
+  padding: 0.2rem 0.1rem;
+  width: 4.5em;
+}
+
+.range-controls input:focus-visible {
+  outline: none;
+  border-bottom-color: var(--incorrect);
+}
+
+.grid-table {
+  border-collapse: collapse;
+  margin: 0 auto;
+  background: var(--surface);
+}
+
+.grid-table th,
+.grid-table td {
+  border: 1px solid var(--grid-line);
+  position: relative;
+  padding: 0;
+  text-align: center;
+  width: 2.6rem;
+  height: 2.6rem;
+}
+
+.grid-table th {
+  background: var(--navy-wash);
+  color: var(--navy-dark);
+  font-weight: 600;
+  font-family: var(--mono);
+  font-size: 0.85rem;
+}
+
+.cell {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: none;
+  background: transparent;
+  font-family: var(--mono);
+  font-size: 0.95rem;
+  cursor: pointer;
+}
+
+.cell.unrevealed {
+  color: #aab4c2;
+}
+
+.cell.revealed {
+  color: var(--navy-dark);
+  font-weight: 700;
+  background: var(--navy-wash);
+}
+
+/* ---- Quiz page ---- */
+
+.settings-form {
+  display: flex;
+  flex-direction: column;
+}
+
+.field-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.55rem 0.1rem;
+  border-bottom: 1px solid var(--grid-line);
+  font-size: 0.92rem;
+  color: var(--ink-soft);
+}
+
+.field-row input {
+  font-family: var(--mono);
+  font-size: 0.95rem;
+  border: none;
+  border-bottom: 2px solid var(--navy);
+  background: transparent;
+  padding: 0.2rem 0.1rem;
+  width: 5em;
+  text-align: right;
+  color: var(--ink);
+}
+
+.field-row input:focus-visible {
+  outline: none;
+  border-bottom-color: var(--incorrect);
+}
+
+#start-quiz {
+  margin-top: 1rem;
+}
+
+.progress {
+  font-size: 0.85rem;
+  color: var(--ink-soft);
+  text-align: center;
+  margin: 0 0 0.5rem;
+}
+
+.prompt {
+  font-family: var(--mono);
+  font-size: 2.1rem;
+  color: var(--navy-dark);
+  text-align: center;
+  margin: 0.75rem 0 1rem;
+}
+
+.answer-input {
+  display: block;
+  margin: 0 auto;
+  width: 7rem;
+  font-family: var(--mono);
+  font-size: 1.6rem;
+  text-align: center;
+  border: none;
+  border-bottom: 3px solid var(--navy);
+  background: transparent;
+  padding: 0.3rem;
+  color: var(--ink);
+}
+
+.answer-input:focus-visible {
+  outline: none;
+  border-bottom-color: var(--incorrect);
+}
+
+#submit-answer {
+  display: block;
+  margin: 1rem auto 0;
+}
+
+.feedback {
+  text-align: center;
+  min-height: 1.4em;
+  margin-top: 0.75rem;
+  font-size: 0.95rem;
+}
+
+.feedback.correct {
+  color: var(--correct);
+}
+
+.feedback.incorrect {
+  color: var(--incorrect);
+}
+
+.summary-panel p {
+  font-size: 1.05rem;
+  margin: 0.4rem 0;
+}
+
+#retry-quiz {
+  margin-top: 1rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
+}
+
+@media (max-width: 420px) {
+  .grid-table th,
+  .grid-table td {
+    width: 2.1rem;
+    height: 2.1rem;
+  }
+  .prompt {
+    font-size: 1.7rem;
+  }
+}

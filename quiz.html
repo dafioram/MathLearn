@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quiz · Math Practice</title>
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+
+<header class="site-header">
+  <a class="back-link" href="index.html">&larr; All practice &amp; quizzes</a>
+  <h1 id="quiz-title">Quiz</h1>
+  <p id="quiz-desc"></p>
+</header>
+
+<main class="container">
+  <section id="settings-panel" class="panel">
+    <h2>Before you start</h2>
+    <div id="settings-form" class="settings-form"></div>
+    <button id="start-quiz" class="btn btn-primary">Start quiz</button>
+  </section>
+
+  <section id="quiz-panel" class="panel hidden">
+    <p id="progress" class="progress"></p>
+    <p id="prompt" class="prompt"></p>
+    <input type="tel" inputmode="numeric" pattern="[0-9]*" id="answer-input" class="answer-input" autocomplete="off">
+    <button id="submit-answer" class="btn btn-primary">Submit</button>
+    <p id="feedback" class="feedback"></p>
+  </section>
+
+  <section id="summary-panel" class="panel summary-panel hidden">
+    <h2>Done!</h2>
+    <p id="summary-score"></p>
+    <p id="summary-time"></p>
+    <p id="summary-avg"></p>
+    <button id="retry-quiz" class="btn">Try again</button>
+  </section>
+</main>
+
+<script src="js/core/app.js"></script>
+<script src="js/modules/manifest.js"></script>
+<script src="js/core/loader.js"></script>
+<script src="js/core/quiz-renderer.js"></script>
+</body>
+</html>
