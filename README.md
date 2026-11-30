@@ -1,92 +1,165 @@
-# Math Practice & Quizzes
+# MathLearn — arithmetic practice and review
 
-A static site (no build step, no server required) for math practice grids
-and timed quizzes. Open `index.html` directly, or host the folder anywhere
-that serves static files (GitHub Pages, Netlify, S3, etc.).
+A static site for learning arithmetic facts and checking recall. Open
+`index.html` directly, run `python3 run.py`, or host the folder on GitHub Pages
+or another static host. There is no build step, runtime dependency or account.
 
-## How it fits together
+## Topics
 
-Two kinds of content:
+- Addition, subtraction, multiplication and whole-number division.
+- A missing-number quiz for each operation, for example `7 × □ = 56`.
+- Addition, subtraction and multiplication reveal grids. Tap a cell to check
+  its answer; tap again to hide it or wait three seconds. Subtraction uses
+  **row minus column**, so its grid includes negative answers.
 
-- **Practice** — an N×N grid where each cell is the result of `row op col`,
-  hidden until tapped, then it re-hides itself after a few seconds.
-- **Quiz** — a timed run of generated questions, answered with the numeric
-  keypad, scored for accuracy and speed.
+Division questions are generated from a divisor and quotient, so there are
+no remainders and the divisor is never zero. Missing-number questions avoid
+ambiguous zero-factor equations such as `0 × □ = 0`. If both multiplication
+operands are zero, the question asks for the product instead.
 
-Instead of one HTML page per topic, there's **one generic page per type**
-(`practice.html`, `quiz.html`) that reads a topic out of a shared registry
-based on a `?module=` URL parameter. Topics themselves live in small config
-files under `js/modules/`, each just describing *what* the topic is, not
-*how* to render or score it:
+## Learning and testing
 
+**Learn** is the default. It offers short strategy hints and has no time
+display. After an incorrect answer or a hint, that question is scheduled for
+one extra review, after two more original questions when possible. Reviews
+remaining at the end are shown then. Even a failed review is not endlessly
+repeated.
+
+**Test** measures answering time and accuracy without hints or automatic
+extra questions. It is a fixed question count, with no countdown. Time spent
+reading feedback is excluded from the reported answering time.
+
+In both modes, feedback remains visible until you choose **Next**. Invalid
+answer text is explained without using up a question. Signed whole numbers
+are supported; the **±** button lets phone users enter a negative answer even
+if their numeric keyboard lacks a minus key. Fractions and decimals are not
+accepted by these whole-number topics.
+
+The summary separates original accuracy, hint use and review results. The
+mistake table includes your answer and the correct answer. **Practice these
+again** starts a separate review of the distinct missed or hinted questions.
+Neither automatic nor manual reviews increase the original score or saved
+first-attempt statistics. Accuracy means correct **without a hint**.
+
+Choose a difficulty preset, a multiplication table, or custom number ranges.
+The addition preset “Sums within 20” uses operands from 0 through 10; custom
+ranges remain available for other combinations. Subtraction can require
+nonnegative answers or allow negative answers. Nonnegative generation keeps
+each operand within its configured range instead of swapping the operands.
+Settings are validated before starting. Grids support at most 25 numbers per
+axis, from -999 through 999, and scroll inside the page on small screens.
+
+## Saved progress
+
+Progress and per-topic settings are saved in this browser using `localStorage`.
+The home page displays original accuracy, hint counts, test response-time
+averages, the latest result, and up to five facts with an error or hint in their last five original attempts.
+Five subsequent correct answers without hints clear a fact from that list.
+
+- Statistics accumulate over completed original sessions; interrupted sessions
+  are not recorded. A hint-assisted answer counts as an attempt and a hint,
+  rather than an unassisted correct answer.
+- Up to 30 recent session summaries and 500 recently encountered facts are
+  retained per quiz. Aggregate attempt totals remain available after old
+  history/fact entries are pruned.
+- Standard and missing-number quizzes have separate statistics. Timing averages
+  include only original questions in Test mode.
+- **Clear saved progress** on the home page removes this app's saved progress
+  and settings after confirmation. It leaves other sites' storage alone.
+- Storage failures do not stop practice. Unreadable saved data is not silently
+  overwritten; you can reset it with Clear saved progress.
+- Progress stays on the current browser and origin. Use a consistent hosted
+  URL or local HTTP server for progress shared between pages. With `file://`,
+  storage access and sharing between files depend on the browser; arithmetic
+  itself works without storage. There is no cloud synchronization.
+
+## Structure
+
+```text
+index.html                     topic list and local progress
+practice.html                  shared reveal-grid page
+quiz.html                      shared learning/testing/review page
+css/styles.css                 shared styles
+js/core/app.js                 registry, input validation and helpers
+js/core/loader.js              sequential classic-script loader
+js/core/home.js                topic list and progress display
+js/core/practice-renderer.js    accessible, bounded reveal grids
+js/core/quiz-session.js         scoring and review scheduling, independent of DOM
+js/core/quiz-renderer.js        settings, questions, feedback and summary UI
+js/core/progress.js             bounded local storage with failure handling
+js/modules/manifest.js         ordered module script list
+js/modules/arithmetic.js       shared arithmetic generators, presets and hints
+js/modules/*.js                registrations for individual topics
 ```
-index.html            – lists every registered module
-practice.html          – generic grid renderer, e.g. practice.html?module=addition
-quiz.html              – generic quiz engine, e.g. quiz.html?module=division
-css/styles.css         – shared visual style for all pages
-js/core/app.js         – the module registry + small shared helpers
-js/core/loader.js      – loads module files listed in the manifest
-js/core/home.js        – renders the home page from the registry
-js/core/practice-renderer.js – generic grid engine (any practice module)
-js/core/quiz-renderer.js     – generic quiz engine (any quiz module)
-js/modules/manifest.js       – the list of module files to load
-js/modules/*.js              – one file per topic, registers its config(s)
+
+Classic scripts keep direct-file loading possible. `arithmetic.js` must be
+listed before the arithmetic topic registrations in the manifest.
+
+## Add a topic
+
+Create a script under `js/modules/` and add it to the manifest. A quiz can
+register independently of the arithmetic helper:
+
+```js
+MathSite.registerQuiz({
+  id: 'doubling',
+  title: 'Doubling quiz',
+  category: 'Mental math',
+  description: 'Practice doubling whole numbers.',
+  settingsSchema: [
+    { key: 'numQuestions', label: 'Number of questions', default: 20, min: 5, max: 100 },
+  ],
+  generateQuestion() {
+    const n = MathSite.randInt(1, 20);
+    return {
+      prompt: `${n} + ${n}`,
+      answer: n * 2,
+      hint: 'Think of two equal groups.',
+      factKey: `double:${n}`,
+    };
+  },
+});
 ```
 
-## Adding a new topic
+Questions require a signed safe-integer `answer`. Set `completePrompt: true`
+for a complete equation such as `□ + 3 = 8`; otherwise the renderer appends
+`=`. Optional `hint` provides learning guidance, and `factKey` groups attempts
+at the same fact. Optional `presets` contains `{ label, values }` entries.
+An optional `validateSettings(settings)` may throw a helpful error for a
+cross-field constraint. Numeric settings can define an `options` array of
+`{ value, label }` for a select control. Fields named `minX` and `maxX` are
+checked as pairs. Return new question objects and avoid ambiguous equations.
 
-Say you want a "Subtraction" quiz.
+Practice grids register with
+`MathSite.registerPractice({ id, title, symbol, description, defaultRange, compute })`.
+Each cell displays `compute(row, column)`.
 
-1. Create `js/modules/subtraction.js`:
+## Development checks
 
-   ```js
-   (function () {
-     MathSite.registerQuiz({
-       id: 'subtraction',
-       title: 'Subtraction quiz',
-       description: 'Quick subtraction problems.',
-       category: 'Subtraction',
-       settingsSchema: [
-         { key: 'minA', label: 'Smallest first number', default: 10, min: 0, max: 999 },
-         { key: 'maxA', label: 'Largest first number', default: 50, min: 0, max: 999 },
-         { key: 'minB', label: 'Smallest second number', default: 1, min: 0, max: 999 },
-         { key: 'maxB', label: 'Largest second number', default: 10, min: 0, max: 999 },
-         { key: 'numQuestions', label: 'Number of questions', default: 20, min: 5, max: 100 },
-       ],
-       generateQuestion(settings) {
-         const a = MathSite.randInt(settings.minA, settings.maxA);
-         const b = MathSite.randInt(settings.minB, settings.maxB);
-         return { prompt: `${a} - ${b}`, answer: a - b };
-       },
-     });
-   })();
-   ```
+Node 22+ is needed only for tests. The site itself still needs no Node or npm.
 
-2. Add one line to `js/modules/manifest.js`:
+```sh
+npm test
+```
 
-   ```js
-   window.MATH_SITE_MODULE_FILES = [
-     'js/modules/multiplication.js',
-     'js/modules/addition.js',
-     'js/modules/division.js',
-     'js/modules/subtraction.js',   // new
-   ];
-   ```
+The dependency-free suite checks all generators and presets, zero cases,
+input bounds, negative-answer settings, review scheduling, first-attempt
+scoring, and storage persistence, corruption, failure and retention limits.
 
-That's it — it shows up on the home page and at
-`quiz.html?module=subtraction` with no other file touched. A practice grid
-works the same way, via `MathSite.registerPractice({ id, title,
-description, defaultRange: { from, to }, compute: (row, col) => ... })`.
-A module can register a practice grid, a quiz, both, or (like division)
-just the one that makes sense for that operation.
+For browser checks:
 
-## Notes
+```sh
+npm ci
+npx playwright install --with-deps chromium
+npm run test:browser
+```
 
-- No frameworks or bundler — plain `<script>` tags, so it also runs by
-  double-clicking `index.html` with no local server.
-- Quiz settings (number ranges, question count) come entirely from each
-  module's `settingsSchema`; the quiz engine builds the form and reads it
-  back generically.
-- Nothing is persisted between visits (no accounts, no storage) — this is
-  meant as a scaffold to build on, e.g. add `localStorage` high scores
-  per module if you want history.
+The browser suite runs complete learning/testing/review sessions at a phone
+viewport, checks progress after reload, sign entry, presets, missing-number
+answers, grid auto-hiding and overflow, unavailable storage, and direct-file
+loading. It serves its own temporary local HTTP server. If using an existing
+compatible Chromium installation, optionally set
+`PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` to its executable path.
+
+GitHub Actions runs both suites on Ubuntu 24.04 for pushes, pull requests and
+manual dispatches. This test workflow can coexist with GitHub Pages deployment.

@@ -1,0 +1,13 @@
+{
+  "name": "mathlearn",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Static arithmetic practice; Node is only needed for development tests.",
+  "scripts": {
+    "test": "node --test tests/core.test.cjs",
+    "test:browser": "node --test tests/browser.test.cjs",
+    "test:all": "npm test && npm run test:browser"
+  },
+  "engines": { "node": ">=22" },
+  "devDependencies": { "playwright": "1.62.1" }
+}

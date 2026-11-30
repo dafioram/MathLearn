@@ -15,32 +15,57 @@
 </header>
 
 <main class="container">
+  <p id="storage-status" role="status"></p>
   <section id="settings-panel" class="panel">
     <h2>Before you start</h2>
+    <label class="field-row">Session mode
+      <select id="session-mode"><option value="learn">Learn — hints and extra review</option><option value="test">Test — record speed and accuracy</option></select>
+    </label>
+    <p>Learning mode has no time display. Test mode measures answering time, with no countdown. In both modes, choose Next when ready.</p>
+    <label class="field-row">Difficulty preset <select id="preset"></select></label>
     <div id="settings-form" class="settings-form"></div>
+    <p id="settings-error" role="alert"></p>
     <button id="start-quiz" class="btn btn-primary">Start quiz</button>
   </section>
 
   <section id="quiz-panel" class="panel hidden">
     <p id="progress" class="progress"></p>
     <p id="prompt" class="prompt"></p>
-    <input type="tel" inputmode="numeric" pattern="[0-9]*" id="answer-input" class="answer-input" autocomplete="off">
+    <label for="answer-input">Your answer</label>
+    <input type="text" inputmode="numeric" id="answer-input" class="answer-input" autocomplete="off">
+    <button id="toggle-sign" class="btn" type="button" aria-label="Change answer sign">±</button>
+    <p id="answer-error" role="alert"></p>
     <button id="submit-answer" class="btn btn-primary">Submit</button>
-    <p id="feedback" class="feedback"></p>
+    <button id="hint-button" class="btn" type="button">Hint</button>
+    <p id="hint-text" role="status"></p>
+    <p id="feedback" class="feedback" role="status" aria-live="polite"></p>
+    <button id="next-question" class="btn btn-primary hidden" type="button">Next</button>
   </section>
 
   <section id="summary-panel" class="panel summary-panel hidden">
-    <h2>Done!</h2>
+    <h2 id="summary-title">Session complete</h2>
+    <p id="saved-progress"></p>
     <p id="summary-score"></p>
+    <p id="summary-assisted"></p>
+    <p id="summary-review"></p>
     <p id="summary-time"></p>
     <p id="summary-avg"></p>
+    <div id="mistake-list" class="grid-scroll hidden">
+      <table class="review-table"><caption>Questions to revisit</caption>
+        <thead><tr><th scope="col">Question</th><th scope="col">Your answer</th><th scope="col">Correct answer</th><th scope="col">Notes</th></tr></thead>
+        <tbody id="mistake-rows"></tbody>
+      </table>
+    </div>
+    <button id="review-mistakes" class="btn" type="button">Practice these again</button>
     <button id="retry-quiz" class="btn">Try again</button>
   </section>
 </main>
 
 <script src="js/core/app.js"></script>
+<script src="js/core/progress.js"></script>
 <script src="js/modules/manifest.js"></script>
 <script src="js/core/loader.js"></script>
+<script src="js/core/quiz-session.js"></script>
 <script src="js/core/quiz-renderer.js"></script>
 </body>
 </html>

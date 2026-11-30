@@ -37,6 +37,47 @@ window.MathSite = (function () {
     return new URLSearchParams(window.location.search).get(param);
   }
 
+  function validateSettings(schema, raw) {
+    const values = {};
+    for (const field of schema) {
+      const value = Number(raw[field.key]);
+      if (raw[field.key] === undefined || String(raw[field.key]).trim() === '' ||
+          !Number.isSafeInteger(value) ||
+          (field.min !== undefined && value < field.min) ||
+          (field.max !== undefined && value > field.max) ||
+          (field.options && !field.options.some((option) => option.value === value))) {
+        throw new Error(`${field.label}: enter a whole number from ${field.min ?? 'the minimum'} to ${field.max ?? 'the maximum'}.`);
+      }
+      values[field.key] = value;
+    }
+    for (const key of Object.keys(values)) {
+      if (!key.startsWith('min')) continue;
+      const maxKey = `max${key.slice(3)}`;
+      if (maxKey in values && values[key] > values[maxKey]) {
+        throw new Error('Each smallest number must be no larger than its largest number.');
+      }
+    }
+    return values;
+  }
+
+  function validateGrid(from, to) {
+    const f = Number(from);
+    const t = Number(to);
+    if (String(from).trim() === '' || String(to).trim() === '' ||
+        !Number.isSafeInteger(f) || !Number.isSafeInteger(t) ||
+        f < -999 || t > 999 || f > t || t - f + 1 > 25) {
+      throw new Error('Use whole numbers from -999 to 999, with From no larger than To and at most 25 numbers.');
+    }
+    return { from: f, to: t };
+  }
+
+  // Current topics accept signed whole numbers; do not coerce arbitrary text.
+  function parseAnswer(text) {
+    if (!/^[+-]?\d+$/.test(text.trim())) return null;
+    const value = Number(text);
+    return Number.isSafeInteger(value) ? value : null;
+  }
+
   return {
     registerPractice,
     registerQuiz,
@@ -51,5 +92,8 @@ window.MathSite = (function () {
     randInt,
     formatSeconds,
     qs,
+    validateSettings,
+    validateGrid,
+    parseAnswer,
   };
 })();

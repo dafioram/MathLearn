@@ -1,88 +1,90 @@
 (function () {
-
   function init() {
     const id = MathSite.qs('module');
     const mod = MathSite.getPractice(id);
     const root = document.getElementById('practice-root');
-
     if (!mod) {
       document.getElementById('practice-title').textContent = 'Not found';
-      root.innerHTML = `<p>No practice module called "${id}". <a href="index.html">Back home</a>.</p>`;
+      root.textContent = `No practice module called "${id}". Use the link above to return home.`;
       document.querySelector('.range-controls').classList.add('hidden');
       return;
     }
-
-    document.title = `${mod.title} \u00b7 Math Practice`;
+    document.title = `${mod.title} · Math Practice`;
     document.getElementById('practice-title').textContent = mod.title;
     document.getElementById('practice-desc').textContent = mod.description || '';
-
-    const from = mod.defaultRange ? mod.defaultRange.from : 1;
-    const to = mod.defaultRange ? mod.defaultRange.to : 9;
-    document.getElementById('range-from').value = from;
-    document.getElementById('range-to').value = to;
+    document.getElementById('range-from').value = mod.defaultRange?.from ?? 1;
+    document.getElementById('range-to').value = mod.defaultRange?.to ?? 9;
+    const timers = new Set();
 
     function buildGrid() {
-      const f = parseInt(document.getElementById('range-from').value, 10);
-      const t = parseInt(document.getElementById('range-to').value, 10);
-      root.innerHTML = '';
-
-      if (isNaN(f) || isNaN(t) || f > t) {
-        root.innerHTML = '<p class="empty">Pick a "from" that is not bigger than "to".</p>';
-        return;
+      let range;
+      try {
+        range = MathSite.validateGrid(document.getElementById('range-from').value,
+          document.getElementById('range-to').value);
+      } catch (error) {
+        document.getElementById('grid-error').textContent = error.message;
+        return; // Preserve the usable grid on invalid input.
       }
-
+      document.getElementById('grid-error').textContent = '';
+      timers.forEach(clearTimeout);
+      timers.clear();
+      root.replaceChildren();
       const table = document.createElement('table');
       table.className = 'grid-table';
-
+      table.setAttribute('aria-label', mod.title);
+      const head = document.createElement('thead');
       const headRow = document.createElement('tr');
-      headRow.appendChild(document.createElement('th'));
-      for (let c = f; c <= t; c++) {
+      const corner = document.createElement('th');
+      corner.textContent = mod.symbol || '+';
+      headRow.appendChild(corner);
+      for (let c = range.from; c <= range.to; c++) {
         const th = document.createElement('th');
+        th.scope = 'col';
         th.textContent = c;
         headRow.appendChild(th);
       }
-      table.appendChild(headRow);
-
-      for (let r = f; r <= t; r++) {
+      head.appendChild(headRow);
+      table.appendChild(head);
+      const body = document.createElement('tbody');
+      for (let r = range.from; r <= range.to; r++) {
         const tr = document.createElement('tr');
         const rowHead = document.createElement('th');
+        rowHead.scope = 'row';
         rowHead.textContent = r;
         tr.appendChild(rowHead);
-
-        for (let c = f; c <= t; c++) {
+        for (let c = range.from; c <= range.to; c++) {
           const td = document.createElement('td');
           const btn = document.createElement('button');
-			btn.type = 'button';
-			btn.className = 'cell unrevealed';
-			btn.textContent = '?';
-			btn.setAttribute('aria-label', `${r} and ${c}, hidden`);
-			const answer = mod.compute(r, c);
-
-			btn.addEventListener('click', () => {
-			  const isHidden = btn.classList.contains('unrevealed');
-			  if (isHidden) {
-				btn.textContent = answer;
-				btn.classList.remove('unrevealed');
-				btn.classList.add('revealed');
-			  } else {
-				btn.textContent = '?';
-				btn.classList.remove('revealed');
-				btn.classList.add('unrevealed');
-			  }
-			});
-
+          btn.type = 'button';
+          const answer = mod.compute(r, c);
+          let timer = null;
+          function hide() {
+            btn.textContent = '?';
+            btn.className = 'cell unrevealed';
+            btn.setAttribute('aria-label', `${r} ${mod.symbol || '+'} ${c}, hidden`);
+            btn.setAttribute('aria-pressed', 'false');
+          }
+          hide();
+          btn.addEventListener('click', () => {
+            if (timer !== null) { clearTimeout(timer); timers.delete(timer); timer = null; }
+            if (btn.classList.contains('revealed')) { hide(); return; }
+            btn.textContent = answer;
+            btn.className = 'cell revealed';
+            btn.setAttribute('aria-label', `${r} ${mod.symbol || '+'} ${c} equals ${answer}`);
+            btn.setAttribute('aria-pressed', 'true');
+            timer = setTimeout(() => { timers.delete(timer); timer = null; hide(); }, 3000);
+            timers.add(timer);
+          });
           td.appendChild(btn);
           tr.appendChild(td);
         }
-        table.appendChild(tr);
+        body.appendChild(tr);
       }
-
+      table.appendChild(body);
       root.appendChild(table);
     }
-
     document.getElementById('rebuild-grid').addEventListener('click', buildGrid);
     buildGrid();
   }
-
   window.MathSiteLoader.loadModules(init);
 })();

@@ -10,10 +10,11 @@
 
 <header class="site-header">
   <h1>Math practice &amp; quizzes</h1>
-  <p>Pick a table to drill, or take a timed quiz and see how you did.</p>
+  <p>Pick a table to drill, or learn with hints, or test your speed and accuracy.</p>
 </header>
 
 <main class="container">
+  <p id="storage-status" role="status"></p>
   <section>
     <h2>Practice</h2>
     <div class="mod-list" id="practice-list"><p class="empty">Loading…</p></div>
@@ -23,9 +24,16 @@
     <h2>Quizzes</h2>
     <div class="mod-list" id="quiz-list"><p class="empty">Loading…</p></div>
   </section>
+  <section aria-labelledby="progress-title">
+    <h2 id="progress-title">Your progress</h2>
+    <p>Saved in this browser. Scores count original answers without hints; review attempts are excluded.</p>
+    <div id="saved-progress-list"></div>
+    <button id="clear-progress" class="btn" type="button">Clear saved progress</button>
+  </section>
 </main>
 
 <script src="js/core/app.js"></script>
+<script src="js/core/progress.js"></script>
 <script src="js/modules/manifest.js"></script>
 <script src="js/core/loader.js"></script>
 <script src="js/core/home.js"></script>

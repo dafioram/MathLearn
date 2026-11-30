@@ -370,3 +370,22 @@ h2 {
     font-size: 1.7rem;
   }
 }
+
+.grid-scroll { overflow-x: auto; max-width: 100%; }
+.grid-table th, .grid-table td { min-width: 2.6rem; }
+#settings-error, #grid-error { color: var(--incorrect); }
+#quiz-panel { text-align: center; }
+#toggle-sign { margin-top: .6rem; }
+
+.field-row select { max-width: 65%; font: inherit; padding: .35rem; }
+
+#hint-text { color: var(--navy-dark); line-height: 1.5; }
+#answer-error { color: var(--incorrect); }
+.review-table { border-collapse: collapse; width: 100%; margin: 1rem 0; }
+.review-table th, .review-table td { border: 1px solid var(--grid-line); padding: .5rem; text-align: left; }
+.review-table caption { text-align: left; font-weight: bold; margin-bottom: .5rem; }
+#review-mistakes { margin-top: 1rem; }
+
+#storage-status { color: var(--incorrect); }
+.progress-topic { border-top: 1px solid var(--grid-line); padding: .8rem 0; }
+.progress-topic p { margin: .4rem 0; font-size: .9rem; }
