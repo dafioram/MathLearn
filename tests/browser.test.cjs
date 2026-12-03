@@ -10,9 +10,19 @@ let browser, server, base;
 before(async () => {
   server = http.createServer(async (req, res) => {
     try {
-      const target = path.resolve(root, '.' + new URL(req.url, 'http://local').pathname);
+      const pathname = new URL(req.url, 'http://local').pathname;
+      const rel = pathname === '/' ? '/index.html' : pathname;
+      const target = path.resolve(root, '.' + rel);
       if (!target.startsWith(root + path.sep)) { res.writeHead(403).end(); return; }
-      const type = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html' }[path.extname(target)];
+      const type = {
+        '.js': 'text/javascript',
+        '.css': 'text/css',
+        '.html': 'text/html',
+        '.webmanifest': 'application/manifest+json',
+        '.json': 'application/json',
+        '.svg': 'image/svg+xml',
+        '.png': 'image/png',
+      }[path.extname(target)];
       res.setHeader('Content-Type', type || 'text/plain');
       res.end(await fs.readFile(target));
     } catch (_) { res.writeHead(404).end(); }
@@ -164,4 +174,50 @@ test('double-click file URLs still load the manifest, grids and quizzes', async 
   await fixedQuiz(page, { a: 1, b: 1, mode: 'test' });
   await submit(page, 2);
   assert.equal(await page.locator('#feedback').textContent(), 'Correct!');
+});
+
+test('installed PWA precaches assets and works completely offline across pages', async (t) => {
+  const page = await pageFor(t, 'index.html');
+  await page.locator('#quiz-list a').first().waitFor();
+  const manifest = await page.evaluate(async () => {
+    const link = document.querySelector('link[rel="manifest"]');
+    const res = await fetch(link.href);
+    return { ok: res.ok, json: await res.json() };
+  });
+  assert.equal(manifest.ok, true);
+  assert.equal(manifest.json.id, '/MathLearn/');
+  assert.equal(manifest.json.display, 'standalone');
+
+  await page.evaluate(async () => {
+    await navigator.serviceWorker.ready;
+    if (!navigator.serviceWorker.controller) {
+      await new Promise((resolve) => {
+        navigator.serviceWorker.addEventListener('controllerchange', resolve, { once: true });
+      });
+    }
+  });
+
+  await page.context().setOffline(true);
+
+  await page.goto(`${base}/`);
+  await page.locator('#quiz-list a').first().waitFor();
+  assert.equal(await page.locator('#quiz-list a').count(), 8);
+  assert.equal(await page.locator('#practice-list a').count(), 3);
+
+  await page.goto(`${base}/practice.html?module=multiplication`);
+  const cell = page.locator('.cell').first();
+  await cell.click();
+  assert.equal(await cell.getAttribute('aria-pressed'), 'true');
+  assert.match(await cell.getAttribute('aria-label'), /equals 1/);
+
+  await page.goto(`${base}/quiz.html?module=addition`);
+  await fixedQuiz(page, { a: 3, b: 4, mode: 'test' });
+  for (let i = 0; i < 5; i++) {
+    await submit(page, 7);
+    await page.locator('#next-question').click();
+  }
+  assert.match(await page.locator('#summary-score').textContent(), /5 \/ 5/);
+
+  await page.goto(`${base}/index.html`);
+  assert.match(await page.locator('#saved-progress-list').textContent(), /5 \/ 5/);
 });

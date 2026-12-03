@@ -1,6 +1,17 @@
 from http.server import HTTPServer, SimpleHTTPRequestHandler
 
 class CustomHandler(SimpleHTTPRequestHandler):
+    extensions_map = {
+        **SimpleHTTPRequestHandler.extensions_map,
+        '.html': 'text/html; charset=utf-8',
+        '.css': 'text/css; charset=utf-8',
+        '.js': 'text/javascript; charset=utf-8',
+        '.json': 'application/json; charset=utf-8',
+        '.webmanifest': 'application/manifest+json; charset=utf-8',
+        '.svg': 'image/svg+xml',
+        '.png': 'image/png',
+    }
+
     def do_GET(self):
         if self.path == '/':
             self.path = '/index.html'

@@ -73,12 +73,25 @@ Five subsequent correct answers without hints clear a fact from that list.
   storage access and sharing between files depend on the browser; arithmetic
   itself works without storage. There is no cloud synchronization.
 
+## Offline PWA
+
+When served over HTTPS (such as GitHub Pages) or `localhost`, MathLearn can be
+installed to the home screen or desktop as a Progressive Web App. On first load,
+`sw.js` precaches every page, stylesheet, core script, icon, and module listed
+in `js/modules/manifest.js`, so opening the installed app and navigating to any
+practice grid or quiz works completely offline. Progress continues to save in
+`localStorage` while offline. Direct `file://` opens skip service worker
+registration cleanly.
+
 ## Structure
 
 ```text
 index.html                     topic list and local progress
 practice.html                  shared reveal-grid page
 quiz.html                      shared learning/testing/review page
+manifest.webmanifest           PWA manifest for installability
+sw.js                          offline-first service worker
+icons/                         SVG and PNG app icons
 css/styles.css                 shared styles
 js/core/app.js                 registry, input validation and helpers
 js/core/loader.js              sequential classic-script loader
@@ -87,7 +100,8 @@ js/core/practice-renderer.js    accessible, bounded reveal grids
 js/core/quiz-session.js         scoring and review scheduling, independent of DOM
 js/core/quiz-renderer.js        settings, questions, feedback and summary UI
 js/core/progress.js             bounded local storage with failure handling
-js/modules/manifest.js         ordered module script list
+js/core/pwa.js                  service worker registration for HTTP(S) origins
+js/modules/manifest.js         ordered module script list (shared with sw.js)
 js/modules/arithmetic.js       shared arithmetic generators, presets and hints
 js/modules/*.js                registrations for individual topics
 ```

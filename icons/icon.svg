@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="96" fill="#24417a"/>
+  <line x1="256" y1="68" x2="256" y2="444" stroke="#ffffff" stroke-opacity="0.22" stroke-width="6" stroke-linecap="round"/>
+  <line x1="68" y1="256" x2="444" y2="256" stroke="#ffffff" stroke-opacity="0.22" stroke-width="6" stroke-linecap="round"/>
+  <!-- Top-left: plus (+) -->
+  <line x1="112" y1="158" x2="204" y2="158" stroke="#f6f7fb" stroke-width="24" stroke-linecap="round"/>
+  <line x1="158" y1="112" x2="158" y2="204" stroke="#f6f7fb" stroke-width="24" stroke-linecap="round"/>
+  <!-- Top-right: minus (−) -->
+  <line x1="308" y1="158" x2="400" y2="158" stroke="#f6f7fb" stroke-width="24" stroke-linecap="round"/>
+  <!-- Bottom-left: multiply (×) -->
+  <line x1="122" y1="318" x2="194" y2="390" stroke="#f6f7fb" stroke-width="24" stroke-linecap="round"/>
+  <line x1="194" y1="318" x2="122" y2="390" stroke="#f6f7fb" stroke-width="24" stroke-linecap="round"/>
+  <!-- Bottom-right: divide (÷) -->
+  <line x1="308" y1="354" x2="400" y2="354" stroke="#f6f7fb" stroke-width="24" stroke-linecap="round"/>
+  <circle cx="354" cy="312" r="15" fill="#f6f7fb"/>
+  <circle cx="354" cy="396" r="15" fill="#f6f7fb"/>
+</svg>

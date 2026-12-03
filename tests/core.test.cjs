@@ -174,3 +174,126 @@ test('blocked, full and malformed storage leave the app usable without overwriti
   sandbox.localStorage.setItem = () => { throw new Error('full'); };
   assert.equal(app.progress.remember('addition', {}, 'learn'), false);
 });
+
+test('PWA manifest and service worker precache every asset and serve offline routes', async () => {
+  const manifest = JSON.parse(fs.readFileSync(path.join(root, 'manifest.webmanifest'), 'utf8'));
+  assert.equal(manifest.id, '/MathLearn/');
+  assert.equal(new URL(manifest.id, 'https://dafioram.github.io/').href, 'https://dafioram.github.io/MathLearn/');
+  assert.equal(manifest.display, 'standalone');
+  assert.equal(manifest.start_url, './index.html');
+  assert.equal(manifest.scope, './');
+  assert.ok(Array.isArray(manifest.icons) && manifest.icons.length >= 3);
+  for (const icon of manifest.icons) {
+    assert.ok(fs.existsSync(path.join(root, icon.src)), `missing icon ${icon.src}`);
+  }
+
+  const scope = 'https://example.com/MathLearn/';
+  const store = new Map();
+  const listeners = new Map();
+  let skipWaitingCalled = false;
+  let claimed = false;
+  let online = true;
+  const pending = [];
+
+  class FakeResponse {
+    constructor(body, { status = 200, type = 'basic', redirected = false } = {}) {
+      this.body = body;
+      this.status = status;
+      this.ok = status >= 200 && status < 300;
+      this.type = type;
+      this.redirected = redirected;
+    }
+    clone() {
+      return new FakeResponse(this.body, { status: this.status, type: this.type, redirected: this.redirected });
+    }
+  }
+  class FakeRequest {
+    constructor(url, opts = {}) {
+      this.url = String(url);
+      this.method = opts.method || 'GET';
+      this.mode = opts.mode || 'cors';
+      this.cache = opts.cache || 'default';
+    }
+  }
+
+  const cacheObj = {
+    async put(key, res) { store.set(typeof key === 'string' ? key : key.url, res); },
+    async match(key) { return store.get(typeof key === 'string' ? key : key.url); },
+  };
+  const swSandbox = {
+    URL,
+    Request: FakeRequest,
+    Response: FakeResponse,
+    console,
+    registration: { scope },
+    skipWaiting: async () => { skipWaitingCalled = true; },
+    clients: { claim: async () => { claimed = true; } },
+    caches: {
+      open: async () => cacheObj,
+      keys: async () => ['mathlearn-v0', 'mathlearn-v1', 'other-app-v1'],
+      deleted: [],
+      delete: async (k) => { swSandbox.caches.deleted.push(k); return true; },
+    },
+    addEventListener: (type, fn) => listeners.set(type, fn),
+    importScripts: (...scripts) => {
+      for (const rel of scripts) {
+        vm.runInContext(fs.readFileSync(path.join(root, rel), 'utf8'), swSandbox, { filename: rel });
+      }
+    },
+    fetch: async (input) => {
+      if (!online) throw new Error('offline');
+      const url = new URL(typeof input === 'string' ? input : input.url);
+      const rel = url.pathname.replace(/^\/MathLearn\//, '');
+      const full = path.join(root, rel);
+      assert.ok(fs.existsSync(full), `precached file missing on disk: ${rel}`);
+      return new FakeResponse(fs.readFileSync(full, 'utf8'));
+    },
+  };
+  swSandbox.self = swSandbox;
+  vm.createContext(swSandbox);
+  vm.runInContext(fs.readFileSync(path.join(root, 'sw.js'), 'utf8'), swSandbox, { filename: 'sw.js' });
+
+  let installPromise;
+  listeners.get('install')({ waitUntil: (p) => { installPromise = p; } });
+  await installPromise;
+  assert.equal(skipWaitingCalled, true);
+
+  for (const required of [
+    'index.html', 'practice.html', 'quiz.html', 'css/styles.css', 'js/core/pwa.js',
+    'js/modules/manifest.js', 'manifest.webmanifest', ...swSandbox.MATH_SITE_MODULE_FILES,
+    ...manifest.icons.map((i) => i.src),
+  ]) {
+    assert.ok(store.has(new URL(required, scope).href), `not precached: ${required}`);
+  }
+
+  let activatePromise;
+  listeners.get('activate')({ waitUntil: (p) => { activatePromise = p; } });
+  await activatePromise;
+  assert.equal(claimed, true);
+  assert.deepEqual(swSandbox.caches.deleted, ['mathlearn-v0']);
+
+  online = false;
+  async function swFetch(url, mode = 'navigate') {
+    let responsePromise;
+    listeners.get('fetch')({
+      request: new FakeRequest(url, { mode }),
+      respondWith: (p) => { responsePromise = p; },
+      waitUntil: (p) => { pending.push(p); },
+    });
+    return responsePromise;
+  }
+
+  const rootRes = await swFetch('https://example.com/MathLearn/');
+  assert.equal(rootRes.status, 200);
+  assert.match(rootRes.body, /Math practice &amp; quizzes/);
+
+  const quizRes = await swFetch('https://example.com/MathLearn/quiz.html?module=multiplication');
+  assert.equal(quizRes.status, 200);
+  assert.match(quizRes.body, /quiz-renderer\.js/);
+
+  const practiceRes = await swFetch('https://example.com/MathLearn/practice.html?module=addition');
+  assert.equal(practiceRes.status, 200);
+  assert.match(practiceRes.body, /practice-renderer\.js/);
+
+  await Promise.all(pending);
+});
