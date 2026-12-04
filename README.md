@@ -8,9 +8,12 @@ or another static host. There is no build step, runtime dependency or account.
 
 - Addition, subtraction, multiplication and whole-number division.
 - A missing-number quiz for each operation, for example `7 × □ = 56`.
-- Addition, subtraction and multiplication reveal grids. Tap a cell to check
-  its answer; tap again to hide it or wait three seconds. Subtraction uses
-  **row minus column**, so its grid includes negative answers.
+- Addition, subtraction and multiplication reveal grids. Click a left row header
+  or top column header (or any `?` cell) to highlight that row and column and
+  show the equation above the table (for example `2 × 7 = ?`). Click the
+  highlighted intersection cell to toggle its answer on or off, or click an
+  active row/column header again to clear it. Subtraction uses **row minus
+  column**, so its grid includes negative answers.
 
 Division questions are generated from a divisor and quotient, so there are
 no remainders and the divisor is never zero. Missing-number questions avoid
@@ -170,10 +173,11 @@ npm run test:browser
 
 The browser suite runs complete learning/testing/review sessions at a phone
 viewport, checks progress after reload, sign entry, presets, missing-number
-answers, grid auto-hiding and overflow, unavailable storage, and direct-file
-loading. It serves its own temporary local HTTP server. If using an existing
-compatible Chromium installation, optionally set
-`PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` to its executable path.
+answers, grid row/column highlighting and reveal toggling, overflow, unavailable
+storage, direct-file loading, and offline PWA navigation. It serves its own
+temporary local HTTP server. If using an existing compatible Chromium
+installation, optionally set `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` to its
+executable path.
 
 GitHub Actions runs both suites on Ubuntu 24.04 for pushes, pull requests and
 manual dispatches. This test workflow can coexist with GitHub Pages deployment.

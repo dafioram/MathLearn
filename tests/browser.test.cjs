@@ -132,13 +132,60 @@ test('presets apply and a full missing-number quiz accepts solutions', async (t)
   assert.match(await page.locator('#summary-score').textContent(), /5 \/ 5/);
 });
 
-test('grids auto-hide, update accessible names, and preserve the grid after invalid input', async (t) => {
+test('grids highlight rows/columns, show equation, toggle reveal manually, and preserve the grid after invalid input', async (t) => {
   const page = await pageFor(t, 'practice.html?module=multiplication');
-  const cell = page.locator('.cell').first();
-  await cell.click();
-  assert.equal(await cell.getAttribute('aria-pressed'), 'true');
-  assert.match(await cell.getAttribute('aria-label'), /equals 1/);
-  await page.waitForFunction(() => document.querySelector('.cell').getAttribute('aria-pressed') === 'false');
+  const eq = page.locator('#practice-equation');
+  assert.equal(await eq.textContent(), '? × ? = ?');
+
+  const row2 = page.locator('.axis-row[data-row="2"]');
+  const col7 = page.locator('.axis-col[data-col="7"]');
+  const cell2x7 = page.locator('.cell[data-row="2"][data-col="7"]');
+
+  await row2.click();
+  assert.equal(await row2.getAttribute('aria-pressed'), 'true');
+  assert.equal(await eq.textContent(), '2 × ? = ?');
+
+  await col7.click();
+  assert.equal(await col7.getAttribute('aria-pressed'), 'true');
+  assert.equal(await eq.textContent(), '2 × 7 = ?');
+  assert.equal(await cell2x7.textContent(), '?');
+  assert.equal(await cell2x7.getAttribute('aria-pressed'), 'false');
+
+  await cell2x7.click();
+  assert.equal(await cell2x7.textContent(), '14');
+  assert.equal(await cell2x7.getAttribute('aria-pressed'), 'true');
+  assert.match(await cell2x7.getAttribute('aria-label'), /equals 14/);
+  assert.equal(await eq.textContent(), '2 × 7 = 14');
+
+  await cell2x7.click();
+  assert.equal(await cell2x7.textContent(), '?');
+  assert.equal(await cell2x7.getAttribute('aria-pressed'), 'false');
+  assert.equal(await eq.textContent(), '2 × 7 = ?');
+
+  await cell2x7.click();
+  assert.equal(await cell2x7.textContent(), '14');
+  const row3 = page.locator('.axis-row[data-row="3"]');
+  await row3.click();
+  assert.equal(await row2.getAttribute('aria-pressed'), 'false');
+  assert.equal(await row3.getAttribute('aria-pressed'), 'true');
+  assert.equal(await cell2x7.textContent(), '?');
+  assert.equal(await page.locator('.cell[data-row="3"][data-col="7"]').textContent(), '?');
+  assert.equal(await eq.textContent(), '3 × 7 = ?');
+
+  await row3.click();
+  assert.equal(await row3.getAttribute('aria-pressed'), 'false');
+  assert.equal(await eq.textContent(), '? × 7 = ?');
+
+  const cell4x6 = page.locator('.cell[data-row="4"][data-col="6"]');
+  await cell4x6.click();
+  assert.equal(await page.locator('.axis-row[data-row="4"]').getAttribute('aria-pressed'), 'true');
+  assert.equal(await page.locator('.axis-col[data-col="6"]').getAttribute('aria-pressed'), 'true');
+  assert.equal(await cell4x6.textContent(), '?');
+  assert.equal(await eq.textContent(), '4 × 6 = ?');
+  await cell4x6.click();
+  assert.equal(await cell4x6.textContent(), '24');
+  assert.equal(await eq.textContent(), '4 × 6 = 24');
+
   await page.locator('#range-to').fill('999');
   await page.locator('#rebuild-grid').click();
   assert.match(await page.locator('#grid-error').textContent(), /at most 25/);
@@ -146,6 +193,7 @@ test('grids auto-hide, update accessible names, and preserve the grid after inva
   await page.locator('#range-from').fill('-12'); await page.locator('#range-to').fill('12');
   await page.locator('#rebuild-grid').click();
   assert.equal(await page.locator('.cell').count(), 625);
+  assert.equal(await eq.textContent(), '? × ? = ?');
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
 });
 
@@ -207,8 +255,12 @@ test('installed PWA precaches assets and works completely offline across pages',
   await page.goto(`${base}/practice.html?module=multiplication`);
   const cell = page.locator('.cell').first();
   await cell.click();
+  assert.equal(await cell.getAttribute('aria-pressed'), 'false');
+  assert.equal(await page.locator('#practice-equation').textContent(), '1 × 1 = ?');
+  await cell.click();
   assert.equal(await cell.getAttribute('aria-pressed'), 'true');
   assert.match(await cell.getAttribute('aria-label'), /equals 1/);
+  assert.equal(await page.locator('#practice-equation').textContent(), '1 × 1 = 1');
 
   await page.goto(`${base}/quiz.html?module=addition`);
   await fixedQuiz(page, { a: 3, b: 4, mode: 'test' });

@@ -230,7 +230,7 @@ test('PWA manifest and service worker precache every asset and serve offline rou
     clients: { claim: async () => { claimed = true; } },
     caches: {
       open: async () => cacheObj,
-      keys: async () => ['mathlearn-v0', 'mathlearn-v1', 'other-app-v1'],
+      keys: async () => ['mathlearn-v1', 'mathlearn-v2', 'other-app-v1'],
       deleted: [],
       delete: async (k) => { swSandbox.caches.deleted.push(k); return true; },
     },
@@ -270,7 +270,7 @@ test('PWA manifest and service worker precache every asset and serve offline rou
   listeners.get('activate')({ waitUntil: (p) => { activatePromise = p; } });
   await activatePromise;
   assert.equal(claimed, true);
-  assert.deepEqual(swSandbox.caches.deleted, ['mathlearn-v0']);
+  assert.deepEqual(swSandbox.caches.deleted, ['mathlearn-v1']);
 
   online = false;
   async function swFetch(url, mode = 'navigate') {

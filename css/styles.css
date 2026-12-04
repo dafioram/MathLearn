@@ -230,6 +230,55 @@ h2 {
   font-size: 0.85rem;
 }
 
+.practice-equation {
+  font-family: var(--mono);
+  font-size: 1.55rem;
+  font-weight: 700;
+  color: var(--navy-dark);
+  background: var(--surface);
+  border: 1px solid var(--grid-line);
+  border-radius: 6px;
+  padding: 0.6rem 1.15rem;
+  margin: 0 auto 1rem;
+  text-align: center;
+  width: fit-content;
+  min-width: 11rem;
+  max-width: 100%;
+}
+
+.axis-btn {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: none;
+  background: transparent;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+.axis-btn:hover {
+  background: rgba(36, 65, 122, 0.12);
+}
+
+.axis-btn:focus-visible,
+.cell:focus-visible {
+  outline: 2px solid var(--incorrect);
+  outline-offset: -2px;
+  z-index: 1;
+}
+
+.axis-btn.axis-row-active {
+  background: var(--navy);
+  color: #ffffff;
+}
+
+.axis-btn.axis-col-active {
+  background: #b86b11;
+  color: #ffffff;
+}
+
 .cell {
   position: absolute;
   inset: 0;
@@ -246,10 +295,28 @@ h2 {
   color: #aab4c2;
 }
 
-.cell.revealed {
-  color: var(--navy-dark);
+.cell.highlight-row {
+  background: #dce8fc;
+  color: var(--navy);
+}
+
+.cell.highlight-col {
+  background: #fdf0d5;
+  color: #7c4709;
+}
+
+.cell.highlight-intersection.unrevealed {
+  background: #c8e6d7;
+  color: #164e36;
   font-weight: 700;
-  background: var(--navy-wash);
+  box-shadow: inset 0 0 0 2px var(--correct);
+}
+
+.cell.revealed,
+.cell.highlight-intersection.revealed {
+  color: #ffffff;
+  font-weight: 700;
+  background: var(--correct);
 }
 
 /* ---- Quiz page ---- */
