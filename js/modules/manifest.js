@@ -8,4 +8,5 @@ globalThis.MATH_SITE_MODULE_FILES = [
   'js/modules/addition.js',
   'js/modules/division.js',
   'js/modules/subtraction.js',
+  'js/modules/order-of-operations.js',
 ];

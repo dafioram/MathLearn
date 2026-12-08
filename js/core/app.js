@@ -78,7 +78,36 @@ window.MathSite = (function () {
     return Number.isSafeInteger(value) ? value : null;
   }
 
+  // Exact [numerator, denominator] from "7/3", "-2" or "3.5".
+  function parseRational(value) {
+    const m = /^([+-]?)(?:(\d+)\/(\d+)|(\d*)(?:\.(\d*))?)$/.exec(String(value).trim());
+    if (!m || !(m[2] || m[4] || m[5])) return null;
+    const places = m[5] || '';
+    const n = BigInt(m[2] || `${m[4] || ''}${places}`);
+    const d = m[3] ? BigInt(m[3]) : 10n ** BigInt(places.length);
+    return d ? [m[1] === '-' ? -n : n, d] : null;
+  }
+
+  function parseResponse(text, question) {
+    if (question.answerType !== 'fraction') return parseAnswer(text);
+    return parseRational(text) ? text.trim() : null;
+  }
+
+  function isCorrect(response, question) {
+    if (question.answerType !== 'fraction') return response === question.answer;
+    const r = parseRational(response), a = parseRational(question.answer);
+    if (!r) return false;
+    const gap = r[0] * a[1] - a[0] * r[1];
+    if (gap === 0n) return true;
+    // Repeating decimals may be rounded, to at least two places.
+    let rest = a[1];
+    for (const p of [2n, 5n]) while (rest % p === 0n) rest /= p;
+    return rest !== 1n && /\.\d{2,}$/.test(response) && 2n * (gap < 0n ? -gap : gap) <= a[1];
+  }
+
   return {
+    parseResponse,
+    isCorrect,
     registerPractice,
     registerQuiz,
     getPractice,

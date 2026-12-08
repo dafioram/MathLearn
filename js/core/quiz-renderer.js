@@ -46,40 +46,92 @@
       try {
         const restored = MathSite.validateSettings(mod.settingsSchema, saved.settings);
         mod.validateSettings?.(restored);
-        Object.entries(restored).forEach(([key, value]) => { el(`field-${key}`).value = value; });
+        Object.entries(restored).forEach(([key, value]) => writeField(key, value));
         el('session-mode').value = saved.mode;
       } catch (_) { /* Stale preferences must never prevent a new session. */ }
     }
     MathSite.progress.showStatus();
     showSettings();
   }
+  function readField(field) {
+    const node = el(`field-${field.key}`);
+    if (field.type === 'checkbox') return node.checked ? '1' : '0';
+    if (field.type === 'radio') return node.querySelector('input:checked')?.value;
+    return node.value;
+  }
+  function writeField(key, value) {
+    const node = el(`field-${key}`);
+    const type = mod.settingsSchema.find((field) => field.key === key)?.type;
+    if (type === 'checkbox') node.checked = Boolean(value);
+    else if (type === 'radio') node.querySelector(`input[value="${value}"]`).checked = true;
+    else node.value = value;
+    if (type === 'range') node.nextElementSibling.textContent = value;
+  }
+  function buildControl(field, row) {
+    if (field.type === 'radio') {
+      const set = document.createElement('span');
+      set.id = `field-${field.key}`; set.className = 'choices';
+      set.setAttribute('role', 'radiogroup'); set.setAttribute('aria-label', field.label);
+      for (const option of field.options) {
+        const choice = document.createElement('label');
+        const radio = document.createElement('input');
+        radio.type = 'radio'; radio.name = `field-${field.key}`; radio.value = option.value;
+        radio.checked = option.value === field.default;
+        choice.append(radio, ` ${option.label}`);
+        set.appendChild(choice);
+      }
+      row.appendChild(set);
+      return;
+    }
+    const input = document.createElement(field.options ? 'select' : 'input');
+    input.id = `field-${field.key}`;
+    if (field.options) field.options.forEach((option) => input.add(new Option(option.label, option.value)));
+    else {
+      input.type = field.type || 'number';
+      if (field.type !== 'checkbox') {
+        input.step = '1'; input.required = true;
+        if (field.min !== undefined) input.min = field.min;
+        if (field.max !== undefined) input.max = field.max;
+      }
+    }
+    if (field.type === 'checkbox') input.checked = Boolean(field.default);
+    else input.value = field.default;
+    row.appendChild(input);
+    if (field.type === 'range') {
+      const output = document.createElement('output');
+      output.textContent = field.default;
+      input.addEventListener('input', () => { output.textContent = input.value; });
+      row.appendChild(output);
+    }
+  }
   function buildSettings() {
     const form = el('settings-form');
+    let group;
     for (const field of mod.settingsSchema) {
-      const row = document.createElement('label');
+      const row = document.createElement(field.type === 'radio' ? 'div' : 'label');
       row.className = 'field-row';
       const label = document.createElement('span');
       label.textContent = field.label;
       row.appendChild(label);
-      const input = document.createElement(field.options ? 'select' : 'input');
-      if (field.options) field.options.forEach((option) => input.add(new Option(option.label, option.value)));
-      else {
-        input.type = 'number'; input.step = '1'; input.required = true;
-        if (field.min !== undefined) input.min = field.min;
-        if (field.max !== undefined) input.max = field.max;
+      buildControl(field, row);
+      if (field.group && group?.dataset.name !== field.group) {
+        group = document.createElement('fieldset');
+        group.dataset.name = field.group;
+        const legend = document.createElement('legend');
+        legend.textContent = field.group;
+        group.appendChild(legend);
+        form.appendChild(group);
       }
-      input.id = `field-${field.key}`;
-      input.value = field.default;
-      row.appendChild(input);
-      form.appendChild(row);
+      (field.group ? group : form).appendChild(row);
     }
     const preset = el('preset');
+    preset.closest('label').classList.toggle('hidden', !mod.presets?.length);
     preset.replaceChildren(new Option('Custom ranges', ''));
     (mod.presets || []).forEach((item, i) => preset.add(new Option(item.label, i)));
     preset.addEventListener('change', () => {
       if (preset.value === '') return;
       const values = mod.presets[Number(preset.value)].values;
-      Object.entries(values).forEach(([key, value]) => { el(`field-${key}`).value = value; });
+      Object.entries(values).forEach(([key, value]) => writeField(key, value));
     });
     form.addEventListener('input', () => { preset.value = ''; });
   }
@@ -90,7 +142,7 @@
   }
   function startQuiz() {
     const raw = {};
-    mod.settingsSchema.forEach((field) => { raw[field.key] = el(`field-${field.key}`).value; });
+    mod.settingsSchema.forEach((field) => { raw[field.key] = readField(field); });
     try {
       settings = MathSite.validateSettings(mod.settingsSchema, raw);
       mod.validateSettings?.(settings);
@@ -118,6 +170,7 @@
     el('prompt').textContent = q.completePrompt ? q.prompt : `${q.prompt} =`;
     const input = el('answer-input');
     input.value = ''; input.disabled = false;
+    input.inputMode = q.answerType === 'fraction' ? 'text' : 'numeric';
     el('submit-answer').disabled = false;
     el('toggle-sign').disabled = false;
     el('hint-button').disabled = false;
@@ -131,9 +184,12 @@
   }
   function submitAnswer() {
     if (answered || !session?.active) return;
-    const response = MathSite.parseAnswer(el('answer-input').value);
+    const { question } = session.active;
+    const response = MathSite.parseResponse(el('answer-input').value, question);
     if (response === null) {
-      el('answer-error').textContent = 'Enter a whole number. Use ± or a minus sign for a negative answer.';
+      el('answer-error').textContent = question.answerType === 'fraction'
+        ? 'Enter a whole number, fraction (7/3) or decimal. Round repeating decimals to 2 or more places.'
+        : 'Enter a whole number. Use ± or a minus sign for a negative answer.';
       return;
     }
     const result = session.submit(response, (performance.now() - questionStart) / 1000);

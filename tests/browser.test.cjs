@@ -87,7 +87,7 @@ test('mobile learning flow retains feedback, reviews mistakes, persists first-at
   assert.equal(await page.locator('#field-numQuestions').inputValue(), '5');
   assert.equal(await page.locator('#field-minA').inputValue(), '7');
   await page.goto(`${base}/index.html`);
-  assert.equal(await page.locator('#quiz-list a').count(), 8);
+  assert.equal(await page.locator('#quiz-list a').count(), 9);
   assert.match(await page.locator('#saved-progress-list').textContent(), /3 \/ 5/);
   assert.match(await page.locator('#saved-progress-list').textContent(), /Needs practice: 7 × 8/);
   page.once('dialog', (dialog) => dialog.accept());
@@ -214,7 +214,7 @@ test('double-click file URLs still load the manifest, grids and quizzes', async 
   const page = await pageFor(t, 'index.html');
   await page.goto(pathToFileURL(path.join(root, 'index.html')).href);
   await page.locator('#quiz-list a').first().waitFor();
-  assert.equal(await page.locator('#quiz-list a').count(), 8);
+  assert.equal(await page.locator('#quiz-list a').count(), 9);
   await page.goto(pathToFileURL(path.join(root, 'practice.html')).href + '?module=addition');
   await page.locator('.cell').first().waitFor();
   assert.equal(await page.locator('.cell').count(), 100);
@@ -249,7 +249,7 @@ test('installed PWA precaches assets and works completely offline across pages',
 
   await page.goto(`${base}/`);
   await page.locator('#quiz-list a').first().waitFor();
-  assert.equal(await page.locator('#quiz-list a').count(), 8);
+  assert.equal(await page.locator('#quiz-list a').count(), 9);
   assert.equal(await page.locator('#practice-list a').count(), 3);
 
   await page.goto(`${base}/practice.html?module=multiplication`);

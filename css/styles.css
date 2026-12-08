@@ -456,3 +456,12 @@ h2 {
 #storage-status { color: var(--incorrect); }
 .progress-topic { border-top: 1px solid var(--grid-line); padding: .8rem 0; }
 .progress-topic p { margin: .4rem 0; font-size: .9rem; }
+
+.field-row input[type="checkbox"], .field-row input[type="radio"] { width: 1.1rem; height: 1.1rem; accent-color: var(--navy); }
+.field-row input[type="range"] { flex: 1; max-width: 14rem; margin-left: auto; border: none; accent-color: var(--navy); }
+.field-row input:focus-visible[type] { outline: 2px solid transparent; }
+.field-row input[type="checkbox"]:focus-visible, .field-row input[type="radio"]:focus-visible, .field-row input[type="range"]:focus-visible { outline-color: var(--incorrect); }
+.choices { display: flex; gap: 1.25rem; }
+.settings-form fieldset { border: none; padding: 0; margin: .75rem 0; }
+.settings-form legend { font-weight: 600; color: var(--navy-dark); }
+.answer-input { width: 11rem; }

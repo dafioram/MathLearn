@@ -7,6 +7,10 @@ or another static host. There is no build step, runtime dependency or account.
 ## Topics
 
 - Addition, subtraction, multiplication and whole-number division.
+- An order of operations quiz with 2–6 operations, 1- or 2-digit numbers, a
+  choice of operations, whole-number division and optional negatives. With
+  negatives off, running totals stay at zero or above. With whole-number
+  division off, answers may be fractions or decimals.
 - A missing-number quiz for each operation, for example `7 × □ = 56`.
 - Addition, subtraction and multiplication reveal grids. Click a left row header
   or top column header (or any `?` cell) to highlight that row and column and

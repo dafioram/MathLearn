@@ -30,7 +30,7 @@
     submit(response, seconds) {
       if (!this.active) return null;
       const { question, review } = this.active;
-      const result = { question, response, correct: response === question.answer,
+      const result = { question, response, correct: MathSite.isCorrect(response, question),
         assisted: this.assisted, review, seconds };
       this.results.push(result);
       if (!review || this.reviewOnly) this.originalDone++;

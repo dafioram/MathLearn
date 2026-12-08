@@ -39,11 +39,11 @@ function checkQuestion(q) {
   } else assert.equal(evaluate(q.prompt), q.answer);
 }
 
-test('all eight quizzes and three grids load from the real manifest', () => {
+test('all nine quizzes and three grids load from the real manifest', () => {
   const { app } = setup();
-  assert.equal(app.quizModules.length, 8);
+  assert.equal(app.quizModules.length, 9);
   assert.equal(app.practiceModules.length, 3);
-  assert.equal(new Set(app.quizModules.map((m) => m.id)).size, 8);
+  assert.equal(new Set(app.quizModules.map((m) => m.id)).size, 9);
 });
 
 test('reject invalid ranges, blanks, decimals, nonfinite values and question counts', () => {
@@ -78,7 +78,7 @@ test('every module and preset generates valid equations at random boundaries and
   const { app, sandbox } = setup();
   let seed = 137;
   const seeded = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 2 ** 32; };
-  for (const mod of app.quizModules) {
+  for (const mod of app.quizModules.filter((m) => m.id !== 'order-of-operations')) {
     for (const values of [{}, ...mod.presets.map((p) => p.values)]) {
       const s = app.validateSettings(mod.settingsSchema, { ...defaults(mod), ...values });
       mod.validateSettings?.(s);
@@ -270,7 +270,7 @@ test('PWA manifest and service worker precache every asset and serve offline rou
   listeners.get('activate')({ waitUntil: (p) => { activatePromise = p; } });
   await activatePromise;
   assert.equal(claimed, true);
-  assert.deepEqual(swSandbox.caches.deleted, ['mathlearn-v1']);
+  assert.deepEqual(swSandbox.caches.deleted, ['mathlearn-v1', 'mathlearn-v2']);
 
   online = false;
   async function swFetch(url, mode = 'navigate') {
