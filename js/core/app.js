@@ -27,6 +27,61 @@ window.MathSite = (function () {
     return Math.floor(Math.random() * (max - min + 1)) + min;
   }
 
+  // Sample an integer in [min, max] with uniform digit-length distribution.
+  // Partial digit buckets are weighted by their coverage of that digit tier
+  // (actualCount / fullTierSize) so narrow boundary buckets (e.g. 9 in 9..99)
+  // are not disproportionately over-sampled.
+  function randIntByDigits(min, max) {
+    min = Math.ceil(min);
+    max = Math.floor(max);
+    if (min >= max) return min;
+    if (min < 0) return randInt(min, max);
+
+    const buckets = [];
+    let totalWeight = 0;
+
+    // 1-digit bucket: [0, 9] (or [1, 9] when min >= 1 so 1..9999 stays exact uniform)
+    if (min <= 9) {
+      const lo = min;
+      const hi = Math.min(max, 9);
+      const fullSize = min === 0 ? 10 : 9;
+      const weight = (hi - lo + 1) / fullSize;
+      buckets.push({ lo, hi, weight });
+      totalWeight += weight;
+    }
+
+    // 2+ digit buckets: [10, 99], [100, 999], ...
+    let tierLo = 10;
+    while (tierLo <= max) {
+      const tierHi = tierLo * 10 - 1;
+      if (tierHi >= min) {
+        const lo = Math.max(min, tierLo);
+        const hi = Math.min(max, tierHi);
+        const fullSize = tierHi - tierLo + 1;
+        const weight = (hi - lo + 1) / fullSize;
+        buckets.push({ lo, hi, weight });
+        totalWeight += weight;
+      }
+      if (tierLo > Math.floor(Number.MAX_SAFE_INTEGER / 10)) break;
+      tierLo *= 10;
+    }
+
+    let pick = Math.random() * totalWeight;
+    for (const bucket of buckets) {
+      pick -= bucket.weight;
+      if (pick < 0) return randInt(bucket.lo, bucket.hi);
+    }
+    const last = buckets[buckets.length - 1];
+    return randInt(last.lo, last.hi);
+  }
+
+  function formatNumber(value) {
+    if (typeof value === 'number' && Number.isSafeInteger(value)) {
+      return String(value).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    }
+    return String(value);
+  }
+
   function formatSeconds(totalSeconds) {
     const s = Math.floor(totalSeconds % 60);
     const m = Math.floor(totalSeconds / 60);
@@ -71,10 +126,12 @@ window.MathSite = (function () {
     return { from: f, to: t };
   }
 
-  // Current topics accept signed whole numbers; do not coerce arbitrary text.
+  // Current topics accept signed whole numbers (with optional thousands commas);
+  // do not coerce arbitrary text.
   function parseAnswer(text) {
-    if (!/^[+-]?\d+$/.test(text.trim())) return null;
-    const value = Number(text);
+    const trimmed = text.trim();
+    if (!/^[+-]?(?:\d+|\d{1,3}(?:,\d{3})+)$/.test(trimmed)) return null;
+    const value = Number(trimmed.replace(/,/g, ''));
     return Number.isSafeInteger(value) ? value : null;
   }
 
@@ -119,6 +176,8 @@ window.MathSite = (function () {
       return quizModules;
     },
     randInt,
+    randIntByDigits,
+    formatNumber,
     formatSeconds,
     qs,
     validateSettings,

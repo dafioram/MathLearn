@@ -87,7 +87,9 @@ test('mobile learning flow retains feedback, reviews mistakes, persists first-at
   assert.equal(await page.locator('#field-numQuestions').inputValue(), '5');
   assert.equal(await page.locator('#field-minA').inputValue(), '7');
   await page.goto(`${base}/index.html`);
-  assert.equal(await page.locator('#quiz-list a').count(), 9);
+  assert.equal(await page.locator('#quiz-list a').count(), 5);
+  assert.equal(await page.locator('#missing-quiz-list a').count(), 4);
+  assert.equal(await page.locator('#missing-number-section').getAttribute('open'), null);
   assert.match(await page.locator('#saved-progress-list').textContent(), /3 \/ 5/);
   assert.match(await page.locator('#saved-progress-list').textContent(), /Needs practice: 7 × 8/);
   page.once('dialog', (dialog) => dialog.accept());
@@ -95,7 +97,7 @@ test('mobile learning flow retains feedback, reviews mistakes, persists first-at
   assert.match(await page.locator('#saved-progress-list').textContent(), /Complete a session/);
 });
 
-test('test mode validates inputs, supports a phone sign button and does not add review', async (t) => {
+test('test mode validates inputs, hides skip, accepts negative answers without sign-flip button, and does not add review', async (t) => {
   const page = await pageFor(t, 'quiz.html?module=subtraction');
   await page.locator('#field-minA').fill('');
   await page.locator('#start-quiz').click();
@@ -103,11 +105,11 @@ test('test mode validates inputs, supports a phone sign button and does not add 
   await page.locator('#field-allowNegative').selectOption('1');
   await fixedQuiz(page, { a: 2, b: 5, mode: 'test' });
   assert.equal(await page.locator('#hint-button').isVisible(), false);
+  assert.equal(await page.locator('#skip-question').isVisible(), false);
+  assert.equal(await page.locator('#toggle-sign').count(), 0);
   await submit(page, '1e2');
   assert.match(await page.locator('#answer-error').textContent(), /whole number/);
-  await page.locator('#answer-input').fill('3');
-  await page.locator('#toggle-sign').click();
-  assert.equal(await page.locator('#answer-input').inputValue(), '-3');
+  await page.locator('#answer-input').fill('-3');
   await page.locator('#answer-input').press('Enter');
   assert.equal(await page.locator('#feedback').textContent(), 'Correct!');
   await page.locator('#next-question').click();
@@ -115,6 +117,22 @@ test('test mode validates inputs, supports a phone sign button and does not add 
   assert.match(await page.locator('#summary-score').textContent(), /1 \/ 5/);
   assert.match(await page.locator('#summary-time').textContent(), /Answering time/);
   assert.equal(await page.locator('#summary-review').textContent(), '');
+});
+
+test('learn mode supports skip and large comma-formatted numbers', async (t) => {
+  const page = await pageFor(t, 'quiz.html?module=addition');
+  await page.locator('#field-minA').fill('1000000');
+  await page.locator('#field-maxA').fill('1000000');
+  await page.locator('#field-minB').fill('2500');
+  await page.locator('#field-maxB').fill('2500');
+  await page.locator('#field-numQuestions').fill('5');
+  await page.locator('#start-quiz').click();
+  assert.equal(await page.locator('#prompt').textContent(), '1,000,000 + 2,500 =');
+  assert.equal(await page.locator('#skip-question').isVisible(), true);
+  await page.locator('#skip-question').click();
+  assert.match(await page.locator('#progress').textContent(), /Question 1 of 5/);
+  await submit(page, '1,002,500');
+  assert.equal(await page.locator('#feedback').textContent(), 'Correct!');
 });
 
 test('presets apply and a full missing-number quiz accepts solutions', async (t) => {
@@ -214,7 +232,8 @@ test('double-click file URLs still load the manifest, grids and quizzes', async 
   const page = await pageFor(t, 'index.html');
   await page.goto(pathToFileURL(path.join(root, 'index.html')).href);
   await page.locator('#quiz-list a').first().waitFor();
-  assert.equal(await page.locator('#quiz-list a').count(), 9);
+  assert.equal(await page.locator('#quiz-list a').count(), 5);
+  assert.equal(await page.locator('#missing-quiz-list a').count(), 4);
   await page.goto(pathToFileURL(path.join(root, 'practice.html')).href + '?module=addition');
   await page.locator('.cell').first().waitFor();
   assert.equal(await page.locator('.cell').count(), 100);
@@ -249,7 +268,8 @@ test('installed PWA precaches assets and works completely offline across pages',
 
   await page.goto(`${base}/`);
   await page.locator('#quiz-list a').first().waitFor();
-  assert.equal(await page.locator('#quiz-list a').count(), 9);
+  assert.equal(await page.locator('#quiz-list a').count(), 5);
+  assert.equal(await page.locator('#missing-quiz-list a').count(), 4);
   assert.equal(await page.locator('#practice-list a').count(), 3);
 
   await page.goto(`${base}/practice.html?module=multiplication`);

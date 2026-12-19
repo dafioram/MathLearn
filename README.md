@@ -6,12 +6,14 @@ or another static host. There is no build step, runtime dependency or account.
 
 ## Topics
 
-- Addition, subtraction, multiplication and whole-number division.
+- Addition, subtraction, multiplication and whole-number division (up to 7-digit
+  numbers, formatted with thousands commas).
 - An order of operations quiz with 2–6 operations, 1- or 2-digit numbers, a
   choice of operations, whole-number division and optional negatives. With
   negatives off, running totals stay at zero or above. With whole-number
   division off, answers may be fractions or decimals.
-- A missing-number quiz for each operation, for example `7 × □ = 56`.
+- A collapsible **Missing-number quizzes** section for each operation, for
+  example `7 × □ = 56`.
 - Addition, subtraction and multiplication reveal grids. Click a left row header
   or top column header (or any `?` cell) to highlight that row and column and
   show the equation above the table (for example `2 × 7 = ?`). Click the
@@ -22,25 +24,27 @@ or another static host. There is no build step, runtime dependency or account.
 Division questions are generated from a divisor and quotient, so there are
 no remainders and the divisor is never zero. Missing-number questions avoid
 ambiguous zero-factor equations such as `0 × □ = 0`. If both multiplication
-operands are zero, the question asks for the product instead.
+operands are zero, the question asks for the product instead. Multi-digit
+ranges sample digit lengths uniformly (weighting partial boundary tiers by
+their coverage) so smaller-digit numbers appear alongside larger ones.
 
 ## Learning and testing
 
-**Learn** is the default. It offers short strategy hints and has no time
-display. After an incorrect answer or a hint, that question is scheduled for
-one extra review, after two more original questions when possible. Reviews
-remaining at the end are shown then. Even a failed review is not endlessly
-repeated.
+**Learn** is the default. It offers short strategy hints, a **Skip** button
+(which discards the current question and draws a new one without affecting
+scores), and has no time display. After an incorrect answer or a hint, that
+question is scheduled for one extra review, after two more original questions
+when possible. Reviews remaining at the end are shown then. Even a failed
+review is not endlessly repeated.
 
-**Test** measures answering time and accuracy without hints or automatic
-extra questions. It is a fixed question count, with no countdown. Time spent
-reading feedback is excluded from the reported answering time.
+**Test** measures answering time and accuracy without hints, skipping, or
+automatic extra questions. It is a fixed question count, with no countdown.
+Time spent reading feedback is excluded from the reported answering time.
 
 In both modes, feedback remains visible until you choose **Next**. Invalid
 answer text is explained without using up a question. Signed whole numbers
-are supported; the **±** button lets phone users enter a negative answer even
-if their numeric keyboard lacks a minus key. Fractions and decimals are not
-accepted by these whole-number topics.
+(with or without thousands commas) are supported. Fractions and decimals are
+not accepted by these whole-number topics.
 
 The summary separates original accuracy, hint use and review results. The
 mistake table includes your answer and the correct answer. **Practice these
@@ -48,13 +52,14 @@ again** starts a separate review of the distinct missed or hinted questions.
 Neither automatic nor manual reviews increase the original score or saved
 first-attempt statistics. Accuracy means correct **without a hint**.
 
-Choose a difficulty preset, a multiplication table, or custom number ranges.
-The addition preset “Sums within 20” uses operands from 0 through 10; custom
-ranges remain available for other combinations. Subtraction can require
-nonnegative answers or allow negative answers. Nonnegative generation keeps
-each operand within its configured range instead of swapping the operands.
-Settings are validated before starting. Grids support at most 25 numbers per
-axis, from -999 through 999, and scroll inside the page on small screens.
+Choose a difficulty preset, a multiplication table, or custom number ranges up
+to 7 digits (`9,999,999`). The addition preset “Sums within 20” uses operands
+from 0 through 10; custom ranges remain available for other combinations.
+Subtraction can require nonnegative answers or allow negative answers.
+Nonnegative generation keeps each operand within its configured range instead
+of swapping the operands. Settings are validated before starting. Grids support
+at most 25 numbers per axis, from -999 through 999, and scroll inside the page
+on small screens.
 
 ## Saved progress
 
@@ -164,7 +169,8 @@ npm test
 ```
 
 The dependency-free suite checks all generators and presets, zero cases,
-input bounds, negative-answer settings, review scheduling, first-attempt
+input bounds, negative-answer settings, uniform digit-length sampling,
+comma formatting/parsing, learn-mode skip, review scheduling, first-attempt
 scoring, and storage persistence, corruption, failure and retention limits.
 
 For browser checks:
@@ -176,12 +182,12 @@ npm run test:browser
 ```
 
 The browser suite runs complete learning/testing/review sessions at a phone
-viewport, checks progress after reload, sign entry, presets, missing-number
-answers, grid row/column highlighting and reveal toggling, overflow, unavailable
-storage, direct-file loading, and offline PWA navigation. It serves its own
-temporary local HTTP server. If using an existing compatible Chromium
-installation, optionally set `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` to its
-executable path.
+viewport, checks progress after reload, negative-answer entry, presets,
+missing-number answers, learn-mode skip, comma-formatted large numbers, grid
+row/column highlighting and reveal toggling, overflow, unavailable storage,
+direct-file loading, and offline PWA navigation. It serves its own temporary
+local HTTP server. If using an existing compatible Chromium installation,
+optionally set `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` to its executable path.
 
 GitHub Actions runs both suites on Ubuntu 24.04 for pushes, pull requests and
 manual dispatches. This test workflow can coexist with GitHub Pages deployment.

@@ -20,11 +20,12 @@ function setup(storage = new Map()) {
   return { app: sandbox.MathSite, sandbox, storage };
 }
 const defaults = (mod) => Object.fromEntries(mod.settingsSchema.map((field) => [field.key, field.default]));
+const num = (token) => Number(token.replace(/,/g, ''));
 const evaluate = (text) => {
   const parts = text.trim().split(' ');
-  if (parts.length === 1) return Number(parts[0]);
+  if (parts.length === 1) return num(parts[0]);
   const [a, op, b] = parts;
-  return ({ '+': () => +a + +b, '−': () => +a - +b, '×': () => +a * +b, '÷': () => +a / +b })[op]();
+  return ({ '+': () => num(a) + num(b), '−': () => num(a) - num(b), '×': () => num(a) * num(b), '÷': () => num(a) / num(b) })[op]();
 };
 function checkQuestion(q) {
   assert.ok(Number.isSafeInteger(q.answer), JSON.stringify(q));
@@ -35,13 +36,15 @@ function checkQuestion(q) {
     assert.equal(evaluate(left), evaluate(right), JSON.stringify(q));
     // Check that the missing operand is uniquely determined.
     const [a, op, b] = q.prompt.split('=')[0].trim().split(' ');
-    if (op === '×') assert.notEqual(a === '□' ? Number(b) : b === '□' ? Number(a) : 1, 0);
+    if (op === '×') assert.notEqual(a === '□' ? num(b) : b === '□' ? num(a) : 1, 0);
   } else assert.equal(evaluate(q.prompt), q.answer);
 }
 
 test('all nine quizzes and three grids load from the real manifest', () => {
   const { app } = setup();
   assert.equal(app.quizModules.length, 9);
+  assert.equal(app.quizModules.filter((m) => m.section === 'missing-number').length, 4);
+  assert.equal(app.quizModules.filter((m) => !m.section).length, 5);
   assert.equal(app.practiceModules.length, 3);
   assert.equal(new Set(app.quizModules.map((m) => m.id)).size, 9);
 });
@@ -49,9 +52,10 @@ test('all nine quizzes and three grids load from the real manifest', () => {
 test('reject invalid ranges, blanks, decimals, nonfinite values and question counts', () => {
   const { app } = setup();
   const mod = app.getQuiz('addition'), base = defaults(mod);
-  for (const value of ['', ' ', '-1', '1000', '1.5', 'Infinity', 'NaN']) {
+  for (const value of ['', ' ', '-1', '10000000', '1.5', 'Infinity', 'NaN']) {
     assert.throws(() => app.validateSettings(mod.settingsSchema, { ...base, minA: value }));
   }
+  assert.equal(app.validateSettings(mod.settingsSchema, { ...base, maxA: 9999999 }).maxA, 9999999);
   for (const value of [0, 4, 101, 5.5, '']) assert.throws(() => app.validateSettings(mod.settingsSchema, { ...base, numQuestions: value }));
   assert.throws(() => app.validateSettings(mod.settingsSchema, { ...base, minA: 50, maxA: 1 }));
   assert.equal(app.validateSettings(mod.settingsSchema, { ...base, numQuestions: '5' }).numQuestions, 5);
@@ -68,10 +72,49 @@ test('grid bounds prevent oversized allocation and preserve signed ranges', () =
   assert.equal(app.validateGrid(-12, 12).to, 12);
 });
 
-test('answer parsing accepts signed integers and rejects coercion shortcuts', () => {
+test('answer parsing accepts signed integers with optional commas and rejects malformed text', () => {
   const { app } = setup();
-  for (const [text, expected] of [['-17', -17], [' +12 ', 12], ['0', 0], ['001', 1]]) assert.equal(app.parseAnswer(text), expected);
-  for (const text of ['', ' ', '-', '0x10', '1e2', '2.2', '3/4', 'abc', 'Infinity', '9007199254740992']) assert.equal(app.parseAnswer(text), null);
+  for (const [text, expected] of [
+    ['-17', -17], [' +12 ', 12], ['0', 0], ['001', 1],
+    ['1,000', 1000], ['-1,234,567', -1234567], ['+12,345', 12345],
+  ]) assert.equal(app.parseAnswer(text), expected);
+  for (const text of ['', ' ', '-', '0x10', '1e2', '2.2', '3/4', 'abc', 'Infinity', '9007199254740992', ',100', '1,23', '1,,000', '1,000,']) {
+    assert.equal(app.parseAnswer(text), null);
+  }
+  assert.equal(app.formatNumber(1234567), '1,234,567');
+  assert.equal(app.formatNumber(-98765), '-98,765');
+  assert.equal(app.formatNumber(999), '999');
+});
+
+test('uniform digit-length sampling balances digit tiers and weights partial boundary buckets', () => {
+  const { app, sandbox } = setup();
+  let seed = 42;
+  sandbox.Math.random = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 2 ** 32; };
+  const counts = { 1: 0, 2: 0, 3: 0, 4: 0 };
+  for (let i = 0; i < 4000; i++) {
+    const n = app.randIntByDigits(1, 9999);
+    assert.ok(n >= 1 && n <= 9999);
+    counts[String(n).length]++;
+  }
+  for (const d of [1, 2, 3, 4]) {
+    assert.ok(counts[d] > 800 && counts[d] < 1200, `expected ~1000 for ${d}-digit numbers, got ${counts[d]}`);
+  }
+  // Edge case: narrow partial bucket [9, 9] in 9..99 should be ~10%, not ~50%.
+  let nines = 0;
+  for (let i = 0; i < 4000; i++) {
+    const n = app.randIntByDigits(9, 99);
+    assert.ok(n >= 9 && n <= 99);
+    if (n === 9) nines++;
+  }
+  assert.ok(nines > 250 && nines < 600, `expected ~400 nines (10%), got ${nines}`);
+});
+
+test('7-digit ranges generate safe-integer answers and comma-formatted prompts', () => {
+  const { app } = setup();
+  const mult = app.getQuiz('multiplication');
+  const q = mult.generateQuestion({ ...defaults(mult), minA: 1000000, maxA: 9999999, minB: 1000000, maxB: 9999999 });
+  checkQuestion(q);
+  assert.match(q.prompt, /^\d,\d{3},\d{3} × \d,\d{3},\d{3}$/);
 });
 
 test('every module and preset generates valid equations at random boundaries and zero', () => {
@@ -97,7 +140,7 @@ test('subtraction respects operand ranges and negative-answer choice', () => {
   for (const allowNegative of [0, 1]) {
     const s = { ...defaults(mod), minA: 2, maxA: 6, minB: 4, maxB: 9, allowNegative };
     for (let i = 0; i < 200; i++) {
-      const q = mod.generateQuestion(s), [a, , b] = q.prompt.split(' ').map((n) => Number(n));
+      const q = mod.generateQuestion(s), [a, , b] = q.prompt.split(' ').map(num);
       assert.ok(a >= 2 && a <= 6 && b >= 4 && b <= 9);
       if (!allowNegative) assert.ok(q.answer >= 0);
     }
@@ -118,6 +161,30 @@ test('learning review is delayed, bounded and cannot inflate first attempts', ()
   assert.equal(session.firstAttempts.filter((r) => r.correct && !r.assisted).length, 2);
   assert.equal(session.results.length, 6);
   assert.equal(session.mistakes.length, 2);
+});
+
+test('skip discards and redraws in learn mode without scoring, and is disabled in test mode', () => {
+  const { app } = setup(); let n = 0;
+  const learn = new app.QuizSession({ generate: () => ({ prompt: String(++n), answer: n, factKey: String(n) }), count: 2, mode: 'learn' });
+  const first = learn.next();
+  assert.equal(first.question.answer, 1);
+  learn.hint();
+  const replacement = learn.skip();
+  assert.equal(replacement.question.answer, 2);
+  assert.equal(learn.assisted, false);
+  assert.equal(learn.originalDone, 0);
+  assert.equal(learn.results.length, 0);
+  learn.submit(2, 1);
+  learn.next();
+  learn.submit(3, 1);
+  assert.equal(learn.next(), null);
+  assert.equal(learn.firstAttempts.length, 2);
+  assert.equal(learn.firstAttempts.filter((r) => r.correct && !r.assisted).length, 2);
+
+  const testSession = new app.QuizSession({ generate: () => ({ prompt: '1 + 1', answer: 2 }), count: 1, mode: 'test' });
+  testSession.next();
+  assert.equal(testSession.skip(), null);
+  assert.ok(testSession.active);
 });
 
 test('test and manual review sessions do not enqueue extra questions', () => {
@@ -230,7 +297,7 @@ test('PWA manifest and service worker precache every asset and serve offline rou
     clients: { claim: async () => { claimed = true; } },
     caches: {
       open: async () => cacheObj,
-      keys: async () => ['mathlearn-v1', 'mathlearn-v2', 'other-app-v1'],
+      keys: async () => ['mathlearn-v1', 'mathlearn-v2', 'mathlearn-v3', 'other-app-v1'],
       deleted: [],
       delete: async (k) => { swSandbox.caches.deleted.push(k); return true; },
     },
@@ -270,7 +337,7 @@ test('PWA manifest and service worker precache every asset and serve offline rou
   listeners.get('activate')({ waitUntil: (p) => { activatePromise = p; } });
   await activatePromise;
   assert.equal(claimed, true);
-  assert.deepEqual(swSandbox.caches.deleted, ['mathlearn-v1', 'mathlearn-v2']);
+  assert.deepEqual(swSandbox.caches.deleted, ['mathlearn-v1', 'mathlearn-v2', 'mathlearn-v3']);
 
   online = false;
   async function swFetch(url, mode = 'navigate') {

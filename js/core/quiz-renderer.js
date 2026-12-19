@@ -2,6 +2,9 @@
   const el = (id) => document.getElementById(id);
   let mod, settings, session, questionStart, answered = false, mode = 'learn';
 
+  function formatValue(value) {
+    return typeof value === 'number' ? MathSite.formatNumber(value) : String(value);
+  }
   function panel(name) {
     for (const id of ['settings', 'quiz', 'summary']) el(`${id}-panel`).classList.toggle('hidden', id !== name);
   }
@@ -26,16 +29,16 @@
       mode = 'learn';
       nextQuestion();
     });
-    el('toggle-sign').addEventListener('click', () => {
-      const input = el('answer-input');
-      if (input.disabled) return;
-      input.value = input.value.startsWith('-') ? input.value.slice(1) : `-${input.value}`;
-      input.focus();
-    });
     el('hint-button').addEventListener('click', () => {
       if (answered || !session?.active) return;
       session.hint();
       el('hint-text').textContent = session.active.question.hint || 'Try breaking the problem into smaller steps.';
+    });
+    el('skip-question').addEventListener('click', () => {
+      if (answered || !session?.active || mode !== 'learn') return;
+      const item = session.skip();
+      if (!item) { finishQuiz(); return; }
+      renderQuestion(item);
     });
     el('answer-input').addEventListener('keydown', (event) => {
       if (event.key === 'Enter' && !event.repeat) { event.preventDefault(); submitAnswer(); }
@@ -157,9 +160,7 @@
     session = new MathSite.QuizSession({ generate: () => mod.generateQuestion(settings), count: settings.numQuestions, mode });
     nextQuestion();
   }
-  function nextQuestion() {
-    const item = session.next();
-    if (!item) { finishQuiz(); return; }
+  function renderQuestion(item) {
     panel('quiz');
     answered = false;
     const firstCorrect = session.firstAttempts.filter((r) => r.correct && !r.assisted).length;
@@ -172,15 +173,21 @@
     input.value = ''; input.disabled = false;
     input.inputMode = q.answerType === 'fraction' ? 'text' : 'numeric';
     el('submit-answer').disabled = false;
-    el('toggle-sign').disabled = false;
     el('hint-button').disabled = false;
     el('hint-button').classList.toggle('hidden', mode !== 'learn');
+    el('skip-question').disabled = false;
+    el('skip-question').classList.toggle('hidden', mode !== 'learn');
     el('hint-text').textContent = '';
     el('feedback').textContent = ''; el('feedback').className = 'feedback';
     el('next-question').classList.add('hidden');
     el('answer-error').textContent = '';
     questionStart = performance.now();
     input.focus();
+  }
+  function nextQuestion() {
+    const item = session.next();
+    if (!item) { finishQuiz(); return; }
+    renderQuestion(item);
   }
   function submitAnswer() {
     if (answered || !session?.active) return;
@@ -189,7 +196,7 @@
     if (response === null) {
       el('answer-error').textContent = question.answerType === 'fraction'
         ? 'Enter a whole number, fraction (7/3) or decimal. Round repeating decimals to 2 or more places.'
-        : 'Enter a whole number. Use ± or a minus sign for a negative answer.';
+        : 'Enter a whole number. Use a minus sign for a negative answer.';
       return;
     }
     const result = session.submit(response, (performance.now() - questionStart) / 1000);
@@ -197,10 +204,10 @@
     el('answer-error').textContent = '';
     el('answer-input').disabled = true;
     el('submit-answer').disabled = true;
-    el('toggle-sign').disabled = true;
     el('hint-button').disabled = true;
+    el('skip-question').disabled = true;
     el('feedback').textContent = result.correct
-      ? (result.assisted ? 'Correct with a hint.' : 'Correct!') : `Not quite — the answer is ${result.question.answer}.`;
+      ? (result.assisted ? 'Correct with a hint.' : 'Correct!') : `Not quite — the answer is ${formatValue(result.question.answer)}.`;
     el('feedback').className = `feedback ${result.correct ? 'correct' : 'incorrect'}`;
     // Feedback stays visible until the learner is ready, in either mode.
     el('next-question').classList.remove('hidden');
@@ -221,7 +228,7 @@
     const rows = el('mistake-rows'); rows.replaceChildren();
     for (const r of scored.filter((r) => !r.correct || r.assisted)) {
       const tr = document.createElement('tr');
-      for (const value of [r.question.prompt, r.response, r.question.answer, r.assisted ? 'Hint used' : 'Incorrect']) {
+      for (const value of [r.question.prompt, formatValue(r.response), formatValue(r.question.answer), r.assisted ? 'Hint used' : 'Incorrect']) {
         const td = document.createElement('td'); td.textContent = value; tr.appendChild(td);
       }
       rows.appendChild(tr);

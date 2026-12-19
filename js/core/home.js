@@ -13,6 +13,7 @@
   function render() {
     const practiceEl = document.getElementById('practice-list');
     const quizEl = document.getElementById('quiz-list');
+    const missingEl = document.getElementById('missing-quiz-list');
 
     practiceEl.innerHTML = MathSite.practiceModules.length
       ? MathSite.practiceModules
@@ -20,11 +21,22 @@
           .join('')
       : '<p class="empty">No practice modules yet.</p>';
 
-    quizEl.innerHTML = MathSite.quizModules.length
-      ? MathSite.quizModules
+    const mainQuizzes = MathSite.quizModules.filter((m) => m.section !== 'missing-number');
+    const missingQuizzes = MathSite.quizModules.filter((m) => m.section === 'missing-number');
+
+    quizEl.innerHTML = mainQuizzes.length
+      ? mainQuizzes
           .map((m) => rowHtml(m, `quiz.html?module=${encodeURIComponent(m.id)}`))
           .join('')
       : '<p class="empty">No quizzes yet.</p>';
+
+    if (missingEl) {
+      missingEl.innerHTML = missingQuizzes.length
+        ? missingQuizzes
+            .map((m) => rowHtml(m, `quiz.html?module=${encodeURIComponent(m.id)}`))
+            .join('')
+        : '<p class="empty">No missing-number quizzes yet.</p>';
+    }
   }
 
   function renderProgress() {

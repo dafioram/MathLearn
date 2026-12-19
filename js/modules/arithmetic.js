@@ -2,28 +2,43 @@
 (function () {
   const names = { addition: 'Addition', subtraction: 'Subtraction', multiplication: 'Multiplication', division: 'Division' };
   const symbols = { addition: '+', subtraction: '−', multiplication: '×', division: '÷' };
-  const field = (key, label, value, min = 0) => ({ key, label, default: value, min, max: 999 });
+  const MAX_VALUE = 9999999; // 7 digits; keeps products within Number.MAX_SAFE_INTEGER.
+  const field = (key, label, value, min = 0) => ({ key, label, default: value, min, max: MAX_VALUE });
   const count = { key: 'numQuestions', label: 'Number of questions', default: 20, min: 5, max: 100 };
+  const fmt = (n) => MathSite.formatNumber(n);
 
   function question(operation, a, b) {
     let answer, hint;
     if (operation === 'addition') {
       answer = a + b;
       const tens = Math.floor(b / 10) * 10;
-      hint = b >= 10 ? `Split ${b} into ${tens} and ${b % 10}. Add the tens, then the ones.` : `Try counting on ${b} from ${a}, or make a group of ten first.`;
+      hint = b >= 10 ? `Split ${fmt(b)} into ${fmt(tens)} and ${b % 10}. Add the tens, then the ones.` : `Try counting on ${fmt(b)} from ${fmt(a)}, or make a group of ten first.`;
     } else if (operation === 'subtraction') {
       answer = a - b;
-      hint = a >= b ? `Count up from ${b} to ${a}. How much did you add?` : `${b} is larger than ${a}, so the answer is negative. Find the distance between them.`;
+      hint = a >= b ? `Count up from ${fmt(b)} to ${fmt(a)}. How much did you add?` : `${fmt(b)} is larger than ${fmt(a)}, so the answer is negative. Find the distance between them.`;
     } else if (operation === 'multiplication') {
       answer = a * b;
       const part = Math.floor(a / 2);
-      hint = a > 1 ? `Split ${a} into ${part} + ${a - part}. Work out ${part} × ${b} and ${a - part} × ${b}, then add.` : `Think of ${a} groups of ${b}. Zero groups give zero; one group gives the group size.`;
+      hint = a > 1 ? `Split ${fmt(a)} into ${fmt(part)} + ${fmt(a - part)}. Work out ${fmt(part)} × ${fmt(b)} and ${fmt(a - part)} × ${fmt(b)}, then add.` : `Think of ${fmt(a)} groups of ${fmt(b)}. Zero groups give zero; one group gives the group size.`;
     } else {
       answer = a / b;
-      hint = `Use multiplication: ${b} × which number = ${a}?`;
+      hint = `Use multiplication: ${fmt(b)} × which number = ${fmt(a)}?`;
     }
-    return { prompt: `${a} ${symbols[operation]} ${b}`, answer, hint,
+    return { prompt: `${fmt(a)} ${symbols[operation]} ${fmt(b)}`, answer, hint,
       factKey: `${operation}:${a}:${b}` };
+  }
+
+  function sampleOperands(operation, s) {
+    if (operation === 'division') {
+      const divisor = MathSite.randIntByDigits(s.minDivisor, s.maxDivisor);
+      const quotient = MathSite.randIntByDigits(s.minQuotient, s.maxQuotient);
+      return [divisor * quotient, divisor];
+    }
+    // Sample directly from valid ranges: no retry loop or swapping operands
+    // that would silently violate the user's first/second-number settings.
+    const a = MathSite.randIntByDigits(operation === 'subtraction' && !s.allowNegative ? Math.max(s.minA, s.minB) : s.minA, s.maxA);
+    const b = MathSite.randIntByDigits(s.minB, operation === 'subtraction' && !s.allowNegative ? Math.min(s.maxB, a) : s.maxB);
+    return [a, b];
   }
 
   function register(operation) {
@@ -61,32 +76,26 @@
         }
       },
       generateQuestion(s) {
-        if (division) {
-          const divisor = MathSite.randInt(s.minDivisor, s.maxDivisor);
-          return question(operation, divisor * MathSite.randInt(s.minQuotient, s.maxQuotient), divisor);
-        }
-        // Sample directly from valid ranges: no retry loop or swapping operands
-        // that would silently violate the user's first/second-number settings.
-        const a = MathSite.randInt(operation === 'subtraction' && !s.allowNegative ? Math.max(s.minA, s.minB) : s.minA, s.maxA);
-        const b = MathSite.randInt(s.minB, operation === 'subtraction' && !s.allowNegative ? Math.min(s.maxB, a) : s.maxB);
+        const [a, b] = sampleOperands(operation, s);
         return question(operation, a, b);
       },
     };
     MathSite.registerQuiz(config);
     MathSite.registerQuiz({
       ...config, id: `${operation}-missing`, title: `${names[operation]}: missing number`,
+      section: 'missing-number',
       description: 'Find the missing number in an equation.',
       generateQuestion(s) {
-        const q = config.generateQuestion(s);
-        const [a, , b] = q.prompt.split(' ');
+        const [a, b] = sampleOperands(operation, s);
+        const q = question(operation, a, b);
         // Avoid 0 × ? = 0 and 0 ÷ ? = 0: they have multiple answers.
-        const hideFirst = operation === 'division' || Number(a) === 0 || Math.random() < 0.5;
-        if (operation === 'multiplication' && Number(b) === 0) {
-          return { ...q, prompt: `${a} × ${b} = □`, completePrompt: true };
+        const hideFirst = operation === 'division' || a === 0 || Math.random() < 0.5;
+        if (operation === 'multiplication' && b === 0) {
+          return { ...q, prompt: `${fmt(a)} × ${fmt(b)} = □`, completePrompt: true };
         }
         return { ...q,
-          prompt: hideFirst ? `□ ${symbols[operation]} ${b} = ${q.answer}` : `${a} ${symbols[operation]} □ = ${q.answer}`,
-          answer: Number(hideFirst ? a : b), completePrompt: true,
+          prompt: hideFirst ? `□ ${symbols[operation]} ${fmt(b)} = ${fmt(q.answer)}` : `${fmt(a)} ${symbols[operation]} □ = ${fmt(q.answer)}`,
+          answer: hideFirst ? a : b, completePrompt: true,
           hint: operation === 'addition' ? 'Subtract the known addend from the total.'
             : operation === 'subtraction' ? (hideFirst ? 'Add the result to the number being subtracted.' : 'Subtract the result from the first number.')
             : operation === 'multiplication' ? 'Divide the product by the known nonzero factor.'

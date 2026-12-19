@@ -27,6 +27,26 @@
       return this.active;
     }
     hint() { if (this.active) this.assisted = true; }
+    skip() {
+      if (!this.active || this.mode !== 'learn') return null;
+      const previous = this.active;
+      this.active = null;
+      this.assisted = false;
+      if (this.reviewOnly) {
+        this.originalDone++;
+        return this.next();
+      }
+      if (previous.review) {
+        return this.next();
+      }
+      const prevKey = previous.question.factKey || previous.question.prompt;
+      let question = this.generate();
+      for (let tries = 0; tries < 8 && (question.factKey || question.prompt) === prevKey; tries++) {
+        question = this.generate();
+      }
+      this.active = { question, review: false };
+      return this.active;
+    }
     submit(response, seconds) {
       if (!this.active) return null;
       const { question, review } = this.active;

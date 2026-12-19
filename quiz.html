@@ -42,10 +42,12 @@
     <p id="prompt" class="prompt"></p>
     <label for="answer-input">Your answer</label>
     <input type="text" inputmode="numeric" id="answer-input" class="answer-input" autocomplete="off">
-    <button id="toggle-sign" class="btn" type="button" aria-label="Change answer sign">±</button>
     <p id="answer-error" role="alert"></p>
-    <button id="submit-answer" class="btn btn-primary">Submit</button>
-    <button id="hint-button" class="btn" type="button">Hint</button>
+    <div class="quiz-actions">
+      <button id="submit-answer" class="btn btn-primary">Submit</button>
+      <button id="hint-button" class="btn" type="button">Hint</button>
+      <button id="skip-question" class="btn" type="button">Skip</button>
+    </div>
     <p id="hint-text" role="status"></p>
     <p id="feedback" class="feedback" role="status" aria-live="polite"></p>
     <button id="next-question" class="btn btn-primary hidden" type="button">Next</button>
